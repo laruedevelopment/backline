@@ -1239,3 +1239,5 @@ input, select, textarea { border-radius: var(--r-m); }
   .stage-info .stage-notes { font-size: 0.95rem; max-width: 60ch; }
 }
 @media (min-width: 900px) { .stage-banners { align-items: center; } .stage-after { flex: 0 0 auto; } .stage-banners > .stage-banner { flex: 0 1 auto; font-size: 1.15rem; padding: 8px 18px; } }
+/* La fila de afinación pesa más que la regla general de .subform: en el celular, «Afinación» va sola y capo y pitch debajo. */
+@media (max-width: 480px) { .subform .grid-row.tuning-row { flex-wrap: wrap; } .subform .grid-row.tuning-row > .grow:first-child { flex: 1 1 100%; } }
