@@ -32,7 +32,7 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "respaldo-$(date +%F).sql.gz.gpg" respaldo.sql.gz
           rm respaldo.sql.gz
           ls -l respaldo-*.gpg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: respaldo-cifrado
           path: respaldo-*.gpg
