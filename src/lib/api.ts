@@ -3,6 +3,7 @@ import { notifySocial } from './push'
 import type { SetlistItem } from './setlistItems'
 import { splitShift, type LineupSlot, type Song } from './song'
 import { isMeter } from './meter'
+import type { GearItem, GearKind, SongGear } from './myGear'
 
 export type BandLinks = Partial<Record<'instagram' | 'facebook' | 'youtube' | 'spotify' | 'tiktok' | 'web', string>>
 export type Band = {
@@ -494,4 +495,42 @@ export async function applyLineupToSongs(songs: Song[], lineup: LineupSlot[]) {
       if (error) throw error
     }))
   }
+}
+
+// ── Mi equipo (privado: cada quien ve solo lo suyo) ──
+type GearRow = { id: string; kind: GearKind; name: string; instrument: string; tuning: string; options: string[]; default_option: string; is_default: boolean; notes: string }
+export async function listGear(): Promise<GearItem[]> {
+  const { data, error } = await db().from('gear_items').select('id, kind, name, instrument, tuning, options, default_option, is_default, notes').order('created_at')
+  if (error) throw error
+  return (data as GearRow[]).map(({ default_option, is_default, ...r }) => ({ ...r, defaultOption: default_option, isDefault: is_default }))
+}
+
+/** Crea o actualiza. Solo un instrumento de cada tipo queda como «el que uso normalmente». */
+export async function saveGear(item: Omit<GearItem, 'id'> & { id?: string }) {
+  const row = { kind: item.kind, name: item.name.trim().slice(0, 40), instrument: item.instrument, tuning: item.tuning.trim().slice(0, 30), options: item.options, default_option: item.defaultOption, is_default: item.isDefault, notes: item.notes.trim().slice(0, 200) }
+  if (item.isDefault) {
+    const { error } = await db().from('gear_items').update({ is_default: false }).eq('kind', 'instrumento').eq('instrument', item.instrument)
+    if (error) throw error
+  }
+  const { error } = item.id ? await db().from('gear_items').update(row).eq('id', item.id) : await db().from('gear_items').insert(row)
+  if (error) throw error
+}
+
+export async function deleteGear(id: string) {
+  const { error } = await db().from('gear_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function listSongGear(): Promise<Record<string, SongGear>> {
+  const { data, error } = await db().from('song_gear').select('song_id, settings')
+  if (error) throw error
+  return Object.fromEntries((data as { song_id: string; settings: SongGear }[]).map((r) => [r.song_id, r.settings]))
+}
+
+/** Sin nada marcado no se guarda fila: la canción vuelve a «lo normal». */
+export async function saveSongGear(songId: string, profileId: string, settings: SongGear) {
+  const { error } = Object.keys(settings).length
+    ? await db().from('song_gear').upsert({ song_id: songId, profile_id: profileId, settings, updated_at: new Date().toISOString() }, { onConflict: 'song_id,profile_id' })
+    : await db().from('song_gear').delete().eq('song_id', songId)
+  if (error) throw error
 }

@@ -8,6 +8,8 @@ import { useAuth } from '../store/useAuth'
 import { parseChart, transposeChordLine, wrapAligned, transposeLabel, type ChartLine } from '../lib/chart'
 import { instrumentOptions } from '../lib/identity'
 import { instrumentKind, noteFor, otherNotes, tuningsFor } from '../lib/instrument'
+import { gearPlan, usualPosition, withGearChanges } from '../lib/myGear'
+import { useMyGear } from '../lib/useMyGear'
 import type { StageSong } from '../lib/setlistItems'
 import { keyChangeLabel, setupChanges, setupOf, usefulNote, type Song } from '../lib/song'
 
@@ -100,14 +102,26 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   const forMe = (s: StageSong): Song => (rolesOf(s).length ? { ...s, tunings: tuningsFor(s, rolesOf(s), me) } : s)
   const forView = (s: StageSong): Song => (view ? forMe(s) : s)
   const myNote = view ? noteFor(cur, view) : ''
+  // Con «Mi equipo»: qué instrumento toma en cada canción, en qué quedó afinado y cómo van sus pedales.
+  const gear = useMyGear()
+  const plan = gear.items.length ? gearPlan(gear.items, songs.map((s) => ({ tuning: setupOf(forMe(s)).tuning, roles: rolesOf(s), settings: gear.songs[s.id] }))) : []
+  const step = plan[Math.min(i, songs.length - 1)]
   // Afinación, capo y pitch shifter de quien está mirando. «Cambia» = distinto a la canción anterior.
   const setup = setupOf(forView(cur))
   const before = i > 0 ? setupOf(forView(songs[i - 1])) : null
-  const setupRows = [
-    { kind: 'tuning', name: 'Afinación', value: setup.tuning, changed: !!before && before.tuning.toLowerCase() !== setup.tuning.toLowerCase() },
+  // Si cambia a un instrumento que ya está afinado, la afinación no se marca como algo por hacer.
+  const tuningChanged = step && step.instruments.length === 1 ? step.retune : !!before && before.tuning.toLowerCase() !== setup.tuning.toLowerCase()
+  const baseRows = [
+    { kind: 'tuning', name: 'Afinación', value: setup.tuning, changed: tuningChanged },
     { kind: 'capo', name: 'Capo', value: setup.capo || 'Quitar', changed: !!before && before.capo !== setup.capo },
     { kind: 'shift', name: 'Pitch shifter', value: setup.shift || 'Apagar', changed: !!before && before.shift !== setup.shift },
   ].filter((r, k) => k === 0 || r.changed || (k === 1 ? setup.capo : setup.shift))
+  const setupRows = [
+    ...(step?.instruments.length ? [{ kind: 'gear', name: 'Con', value: step.instruments.map((x) => x.name).join(' · '), changed: step.swapped }] : []),
+    ...baseRows,
+    // Los pedales solo salen si cambian o no van en su posición de siempre.
+    ...(step?.controls ?? []).filter((c) => c.changed || c.value !== usualPosition(c.item)).map((c) => ({ kind: 'pedal', name: c.item.name, value: c.value, changed: c.changed })),
+  ]
   // En «mi vista» solo lo mío; las notas de los demás instrumentos se ven en «Todo».
   const others = view ? [] : otherNotes(cur, null)
   const hasChords = chart.some((l) => l.kind === 'chords')
@@ -440,7 +454,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   )
 
   // «Después» son órdenes para quien mira: siempre lo suyo, aunque esté viendo la información de «Todo».
-  const nextChanges = next ? setupChanges(forMe(cur), forMe(next)) : []
+  const nextChanges = next ? withGearChanges(setupChanges(forMe(cur), forMe(next)), plan[i + 1], setupOf(forMe(next)).tuning) : []
 
   return (
     <div className={`stage ${forced ? 'rotated' : ''}`} role="dialog" aria-modal="true" aria-label="Modo escenario"
@@ -557,7 +571,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
       {nextChanges.length > 0 && (
         <div className="stage-banners" role="alert">
           <span className="stage-after">Después</span>
-          {nextChanges.map((c) => <div key={c.kind} className={`stage-banner ${c.kind}`}>{c.text}</div>)}
+          {nextChanges.map((c) => <div key={c.kind + c.text} className={`stage-banner ${c.kind}`}>{c.text}</div>)}
         </div>
       )}
       <div className="stage-next">

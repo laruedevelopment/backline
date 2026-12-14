@@ -108,7 +108,7 @@ export function setupOf(song: Song): Setup {
 }
 
 /** Lo que hay que hacer para pasar de una canción a la otra, una acción por cada cosa que cambia. */
-export type SetupChange = { kind: 'tuning' | 'capo' | 'shift'; text: string }
+export type SetupChange = { kind: 'tuning' | 'capo' | 'shift' | 'gear' | 'pedal'; text: string }
 export function setupChanges(prev: Song, next: Song): SetupChange[] {
   const a = setupOf(prev), b = setupOf(next)
   const out: SetupChange[] = []

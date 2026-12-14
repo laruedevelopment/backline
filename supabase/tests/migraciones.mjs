@@ -473,6 +473,25 @@ await ok('la función de integrantes públicos devuelve la foto', async () => {
   eq(cols.rows.length, 1, 'falta la columna')
 })
 
+console.log('Mi equipo')
+await ok('cada quien guarda su equipo y solo lo ve esa persona', async () => {
+  await pg.query(`insert into public.band_members (band_id, profile_id, role) values ($1,$2,'member') on conflict do nothing`, [band, U.member])
+  const [g] = await as('member', `insert into public.gear_items (kind, name, options) values ('pedal','Compresor','["Apagado","Single"]') returning id, profile_id`)
+  eq(g.profile_id, U.member, 'dueño')
+  eq((await as('leader', `select 1 from public.gear_items`)).length, 0, 'lo ve el líder')
+  eq((await as('leader', `delete from public.gear_items where id=$1 returning 1`, [g.id])).length, 0, 'lo borró otro')
+  const [sg] = await as('leader', `insert into public.songs (band_id, title) values ($1,'Con equipo') returning id`, [band])
+  const save = `insert into public.song_gear (song_id, profile_id, settings) values ($1,$2,$3::jsonb) on conflict (song_id, profile_id) do update set song_id=excluded.song_id, profile_id=excluded.profile_id, settings=excluded.settings`
+  await as('member', save, [sg.id, U.member, '{}'])
+  await as('member', save, [sg.id, U.member, JSON.stringify({ [g.id]: 'Single' })])
+  eq((await as('member', `select settings from public.song_gear`))[0].settings[g.id], 'Single', 'guardado')
+  eq((await as('leader', `select 1 from public.song_gear`)).length, 0, 'el líder ve la elección')
+  eq(Object.keys((await as('member', `select public.export_my_data() as d`))[0].d).includes('mi_equipo'), true, 'no sale en la descarga')
+  await rejects('quien no es de la banda no marca equipo en sus canciones', () => as('other', save, [sg.id, U.other, '{}']), /row-level|violates/)
+  await rejects('nadie guarda equipo a nombre de otra persona', () => as('other', save, [sg.id, U.member, '{}']), /row-level|violates/)
+  await pg.query(`delete from public.songs where id=$1`, [sg.id])
+})
+
 console.log('Anotaciones por músico')
 let noteSong
 await ok('el integrante escribe su anotación de una canción y toda la banda la lee', async () => {

@@ -23,7 +23,7 @@ export const persister = createSyncStoragePersister({ storage: storage(), key: K
 
 // Solo se guarda en el dispositivo lo que sirve para abrir sin señal. Lo demás (búsquedas de Comunidad, perfiles públicos,
 // disponibilidad por día…) crece sin parar, y guardarlo hacía cada vez más lenta la app (se reescribe todo el JSON en el hilo principal).
-const PERSISTED = new Set(['bands', 'songs', 'setlists', 'events', 'profile', 'members', 'my-venues', 'venue-bookings', 'venue-rooms', 'venue-hours', 'my-bookings', 'venues'])
+const PERSISTED = new Set(['bands', 'songs', 'setlists', 'events', 'profile', 'members', 'my-venues', 'venue-bookings', 'venue-rooms', 'venue-hours', 'my-bookings', 'venues', 'my-gear', 'song-gear'])
 export const persistOptions = {
   persister,
   maxAge: WEEK,

@@ -25,6 +25,7 @@ Regla: cada fase es usable por sí sola y se prueba con la banda de Javier antes
 - [ ] Más lecciones por nivel, afinador, racha de práctica, progreso en Supabase.
 
 ## Fase 2 — Perfiles y rig
+- [x] **Mi equipo** (privado): instrumentos, pedales y amplis; elección por canción y recordatorios en el modo escenario (migración 0049). Pendiente: cambios dentro de una canción, lista de qué llevar al toque y hoja de cambios del setlist.
 - [x] Perfil de músico con foto, instrumentos, ciudad y descripción; perfil público opcional y solo para mayores de edad (migraciones 0015, 0019, 0020).
 - Perfil de músico, rig con pedalboard, perfil público de banda + EPK, **banda verificada**. (Hecho: logo y galería de fotos de banda con Storage, migración 0008; redes y bio en Banda.)
 

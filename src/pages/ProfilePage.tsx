@@ -221,6 +221,12 @@ function ProfileView({ initial, userId, email }: { initial: Profile; userId: str
         </form>
       )}
 
+      <div className="section-title">En tarima</div>
+      <Link className="li" to="/perfil/equipo">
+        <div className="li-main"><div className="li-title">Mi equipo</div><div className="li-sub wrap">Tus instrumentos, pedales y amplis, para que el escenario te diga qué cambiar</div></div>
+        <ChevronRight size={20} color="var(--muted)" aria-hidden />
+      </Link>
+
       <div className="section-title">Comunidad</div>
       <label className="check-row" style={{ alignItems: 'start' }}>
         <input type="checkbox" checked={isPublic} disabled={isMinor} onChange={(e) => void togglePublic(e.target.checked)} />

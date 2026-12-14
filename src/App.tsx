@@ -51,7 +51,8 @@ const pageLoaders = {
   FriendsPage: () => import('./pages/FriendsPage'),
   OpeningsPage: () => import('./pages/OpeningsPage'),
   DirectPage: () => import('./pages/DirectPage'),
-  ProfilePage: () => import('./pages/ProfilePage')
+  ProfilePage: () => import('./pages/ProfilePage'),
+  MyGearPage: () => import('./pages/MyGearPage')
 }
 const LegalPage = lazy(pageLoaders.LegalPage)
 const NewPasswordPage = lazy(pageLoaders.NewPasswordPage)
@@ -77,6 +78,7 @@ const FriendsPage = lazy(pageLoaders.FriendsPage)
 const OpeningsPage = lazy(pageLoaders.OpeningsPage)
 const DirectPage = lazy(pageLoaders.DirectPage)
 const ProfilePage = lazy(pageLoaders.ProfilePage)
+const MyGearPage = lazy(pageLoaders.MyGearPage)
 
 /** Pantallas de formulario o de lectura: no se estiran a todo el ancho de un monitor. */
 function Measure({ children }: { children: React.ReactNode }) { return <div className="measure">{children}</div> }
@@ -279,6 +281,7 @@ function Shell() {
               <Route path="/banda/ajustes" element={<Measure><BandPage view="settings" /></Measure>} />
               <Route path="/banda/chat" element={<Measure><ChatPage /></Measure>} />
               <Route path="/perfil" element={<Measure><ProfilePage /></Measure>} />
+              <Route path="/perfil/equipo" element={<Measure><MyGearPage /></Measure>} />
             </Routes>
             </Suspense>
             </ErrorBoundary>

@@ -11,6 +11,7 @@ import { useRoster } from '../lib/useRoster'
 import { supabase } from '../lib/supabase'
 import { useActiveBand } from '../store/useBandSession'
 import MemberNotes from './MemberNotes'
+import SongMyGear from './SongMyGear'
 import SongComments from './SongComments'
 import Sheet from './Sheet'
 import InstrumentPicker from './InstrumentPicker'
@@ -132,6 +133,8 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
       <LineupEditor value={lineup} onChange={(lineup) => patch({ lineup })} people={people} guestNames={guestNames} fillFrom={members} />
         </div>
       </details>
+
+      {song && band && <SongMyGear songId={song.id} />}
 
       <details className="fold">
         <summary>Afinación y cambios{s.tunings.length || s.keyChanges.length ? <small>{s.tunings.length} afin.{s.keyChanges.length ? ` · ${s.keyChanges.length} de tono` : ''}</small> : null}</summary>
