@@ -1,6 +1,6 @@
 // «Mi equipo»: lo que cada músico tiene y lo que usa en cada canción, y qué debe cambiar al pasar de una a otra.
-import { sameInstrument } from './instrument'
-import type { SetupChange } from './song'
+import { sameInstrument, tuningsFor } from './instrument'
+import type { SetupChange, Song, Tuning } from './song'
 
 export type GearKind = 'instrumento' | 'pedal' | 'amplificador' | 'otro'
 export type GearItem = {
@@ -109,3 +109,41 @@ export function withGearChanges(base: SetupChange[], step: PlanStep | undefined,
     ...step.controls.filter((c) => c.changed).map((c) => ({ kind: 'pedal' as const, text: `${c.item.name}: ${c.value}` })),
   ]
 }
+
+/** El instrumento marcado en la canción que trae su propia afinación (con dos o más no hay una sola que poner). */
+function tunedInstrument(items: GearItem[], settings: SongGear | undefined) {
+  const marked = items.filter((i) => i.kind === 'instrumento' && i.tuning.trim() && settings && i.id in settings)
+  return marked.length === 1 ? marked[0] : undefined
+}
+
+/** Mi afinación con ese instrumento: la suya, con el capo y el pitch shifter que pida la canción. */
+function ownTuning(band: Tuning[], item: GearItem, profileId: string): Tuning {
+  const capo = band.find((t) => t.capo)?.capo, shift = band.find((t) => t.shift)?.shift
+  return { instrument: item.instrument, tuning: item.tuning.trim(), ...(capo ? { capo } : {}), ...(shift ? { shift } : {}), profileId }
+}
+
+/**
+ * Lo que me toca en una canción contando la guitarra (o el bajo…) que marqué: si vive en una afinación, esa es la mía.
+ * Lo escrito a mi nombre en la canción manda sobre esto.
+ */
+export function withMyInstrument(song: Song, mine: Tuning[], items: GearItem[], settings: SongGear | undefined, profileId: string | undefined): Tuning[] {
+  const item = tunedInstrument(items, settings)
+  if (!item || !profileId || song.tunings.some((t) => t.profileId === profileId)) return mine
+  return [ownTuning(mine, item, profileId)]
+}
+
+/**
+ * Al cambiar de instrumento en el editor: se quita la afinación a mi nombre que venía del anterior y, si el nuevo vive en una
+ * distinta de la de la banda, se agrega la suya.
+ */
+export function syncMyTuning(tunings: Tuning[], before: GearItem | undefined, after: GearItem | undefined, profileId: string): Tuning[] {
+  const replaced = (t: Tuning) => t.profileId === profileId && (
+    (!!before && sameInstrument(t.instrument, before.instrument) && tuningKey(t.tuning) === tuningKey(before.tuning))
+    || (!!after?.tuning.trim() && sameInstrument(t.instrument, after.instrument)))
+  const rest = tunings.filter((t) => !replaced(t))
+  if (!after?.tuning.trim() || rest.some((t) => t.profileId === profileId && sameInstrument(t.instrument, after.instrument))) return rest
+  const band = tuningsFor({ tunings: rest.filter((t) => !t.profileId) } as Song, after.instrument)
+  const same = band.length ? band.every((t) => tuningKey(t.tuning) === tuningKey(after.tuning)) : tuningKey(after.tuning) === tuningKey('')
+  return same ? rest : [...rest, ownTuning(band, after, profileId)]
+}
+

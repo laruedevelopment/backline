@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import InfoTip, { HelpRow } from './InfoTip'
 import { METERS, meterSpec, type MeterId } from '../lib/meter'
-import { safeLink, shiftText, statusLabel, type Song, type SongStatus } from '../lib/song'
+import { safeLink, setupOf, shiftText, statusLabel, type Song, type SongStatus } from '../lib/song'
 import { ask } from '../lib/confirm'
 import { instrumentOptions } from '../lib/identity'
-import { useQuery } from '@tanstack/react-query'
-import { getDefaultLineup, getLyrics } from '../lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { getDefaultLineup, getLyrics, saveSongGear } from '../lib/api'
 import { useRoster } from '../lib/useRoster'
 import { supabase } from '../lib/supabase'
 import { useActiveBand } from '../store/useBandSession'
 import MemberNotes from './MemberNotes'
 import SongMyGear from './SongMyGear'
+import { tuningsFor } from '../lib/instrument'
+import { syncMyTuning, withMyInstrument, type SongGear } from '../lib/myGear'
+import { useMyGear } from '../lib/useMyGear'
 import SongComments from './SongComments'
 import Sheet from './Sheet'
 import InstrumentPicker from './InstrumentPicker'
@@ -55,6 +58,13 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
   const setNote = (i: number, p: Partial<{ instrument: string; text: string }>) => setNoteRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)))
   const [busy, setBusy] = useState(false)
   const patch = (p: Partial<Song>) => setS((v) => ({ ...v, ...p }))
+  const gear = useMyGear()
+  const qc = useQueryClient()
+  // Lo marcado en «Mi equipo» mientras no se haya guardado (undefined = sin cambios).
+  const [gearDraft, setGearDraft] = useState<SongGear>()
+  const myGear: SongGear = gearDraft ?? (song ? gear.songs[song.id] : undefined) ?? {}
+  const myRoles = lineup.filter((l) => l.profileId === gear.userId).map((l) => l.instrument)
+  const myTuning = setupOf({ ...s, tunings: withMyInstrument(s, myRoles.length ? tuningsFor(s, myRoles, gear.userId) : s.tunings, gear.items, myGear, gear.userId) }).tuning
   const setTuning = (i: number, p: Partial<Song['tunings'][number]>) =>
     patch({ tunings: s.tunings.map((x, j) => (j === i ? { ...x, ...p } : x)) })
   const setChange = (i: number, p: Partial<Song['keyChanges'][number]>) =>
@@ -71,6 +81,11 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
     setBusy(true)
     setError('')
     try {
+      // Primero lo privado: si falla, la canción sigue abierta para reintentar.
+      if (song && gear.userId && gearDraft) {
+        await saveSongGear(song.id, gear.userId, gearDraft)
+        qc.setQueryData(['song-gear', gear.userId], { ...gear.songs, [song.id]: gearDraft })
+      }
       await onSave({
         ...s,
         title: s.title.trim(),
@@ -134,7 +149,12 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
         </div>
       </details>
 
-      {song && band && <SongMyGear songId={song.id} />}
+      {song && band && gear.userId && (
+        <SongMyGear items={gear.items} settings={myGear} tuning={myTuning} onChange={(next, before, after) => {
+          setGearDraft(next)
+          if (before || after) patch({ tunings: syncMyTuning(s.tunings, before, after, gear.userId!) })
+        }} />
+      )}
 
       <details className="fold">
         <summary>Afinación y cambios{s.tunings.length || s.keyChanges.length ? <small>{s.tunings.length} afin.{s.keyChanges.length ? ` · ${s.keyChanges.length} de tono` : ''}</small> : null}</summary>

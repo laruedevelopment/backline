@@ -8,7 +8,7 @@ import { useAuth } from '../store/useAuth'
 import { parseChart, transposeChordLine, wrapAligned, transposeLabel, type ChartLine } from '../lib/chart'
 import { instrumentOptions } from '../lib/identity'
 import { instrumentKind, noteFor, otherNotes, tuningsFor } from '../lib/instrument'
-import { gearPlan, usualPosition, withGearChanges } from '../lib/myGear'
+import { gearPlan, usualPosition, withGearChanges, withMyInstrument } from '../lib/myGear'
 import { useMyGear } from '../lib/useMyGear'
 import type { StageSong } from '../lib/setlistItems'
 import { keyChangeLabel, setupChanges, setupOf, usefulNote, type Song } from '../lib/song'
@@ -99,11 +99,11 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     return kind === 'rhythm' ? [] : kind === 'voice' ? all.filter((l) => l.kind !== 'chords') : all
   }, [cur.lyrics, kind])
   // Cada canción se mira con lo que se toca en ESA canción, no en la que está sonando.
-  const forMe = (s: StageSong): Song => (rolesOf(s).length ? { ...s, tunings: tuningsFor(s, rolesOf(s), me) } : s)
+  const gear = useMyGear()
+  const forMe = (s: StageSong): Song => ({ ...s, tunings: withMyInstrument(s, rolesOf(s).length ? tuningsFor(s, rolesOf(s), me) : s.tunings, gear.items, gear.songs[s.id], me) })
   const forView = (s: StageSong): Song => (view ? forMe(s) : s)
   const myNote = view ? noteFor(cur, view) : ''
   // Con «Mi equipo»: qué instrumento toma en cada canción, en qué quedó afinado y cómo van sus pedales.
-  const gear = useMyGear()
   const plan = gear.items.length ? gearPlan(gear.items, songs.map((s) => ({ tuning: setupOf(forMe(s)).tuning, roles: rolesOf(s), settings: gear.songs[s.id] }))) : []
   const step = plan[Math.min(i, songs.length - 1)]
   // Afinación, capo y pitch shifter de quien está mirando. «Cambia» = distinto a la canción anterior.

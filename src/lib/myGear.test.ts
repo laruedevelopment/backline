@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gearPlan, parseOptions, withGearChanges, type GearItem } from './myGear'
+import { gearPlan, parseOptions, syncMyTuning, withGearChanges, withMyInstrument, type GearItem } from './myGear'
+import type { Song } from './song'
 
 const item = (p: Partial<GearItem> & { id: string; name: string }): GearItem => ({ kind: 'instrumento', instrument: 'Guitarra', tuning: '', options: [], defaultOption: '', isDefault: false, notes: '', ...p })
 const strat = item({ id: 's', name: 'Strat', tuning: 'E estándar', isDefault: true })
@@ -35,3 +36,28 @@ describe('mi equipo', () => {
     expect(parseOptions(' Apagado, Humbucker,, Single , Single ')).toEqual(['Apagado', 'Humbucker', 'Single'])
   })
 })
+
+describe('la afinación que trae el instrumento', () => {
+  const band = [{ instrument: 'Todos', tuning: 'E estándar', capo: 2 }]
+  const song = { tunings: band } as Song
+  const dropD = item({ id: 'd', name: 'Les Paul', tuning: 'Drop D' })
+  it('al marcarlo queda mi afinación aparte, con el capo de la canción', () => {
+    expect(syncMyTuning(band, undefined, dropD, 'javi')).toEqual([...band, { instrument: 'Guitarra', tuning: 'Drop D', capo: 2, profileId: 'javi' }])
+  })
+  it('al cambiar a uno que va como la banda, o al desmarcarlo, se quita', () => {
+    const con = syncMyTuning(band, undefined, dropD, 'javi')
+    expect(syncMyTuning(con, dropD, strat, 'javi')).toEqual(band)
+    expect(syncMyTuning(con, dropD, undefined, 'javi')).toEqual(band)
+  })
+  it('en lo ya marcado también cuenta, salvo que la canción diga otra cosa a mi nombre', () => {
+    expect(withMyInstrument(song, band, [dropD], { d: '' }, 'javi')[0].tuning).toBe('Drop D')
+    const propia = { instrument: 'Guitarra', tuning: 'Drop C', profileId: 'javi' }
+    expect(withMyInstrument({ tunings: [...band, propia] } as Song, [propia], [dropD], { d: '' }, 'javi')).toEqual([propia])
+  })
+  it('un instrumento sin afinación fija toma la de la canción', () => {
+    const libre = item({ id: 'x', name: 'Ibanez' })
+    expect(syncMyTuning(band, undefined, libre, 'javi')).toEqual(band)
+    expect(withMyInstrument(song, band, [libre], { x: '' }, 'javi')).toEqual(band)
+  })
+})
+

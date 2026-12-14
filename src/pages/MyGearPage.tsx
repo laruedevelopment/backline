@@ -113,9 +113,9 @@ export default function MyGearPage() {
                   {instrumentOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </label>
-              <label className="field">Afinación en la que suele estar (opcional)
+              <label className="field">Afinación de este instrumento (opcional)
                 <input value={draft.tuning} maxLength={30} placeholder="E estándar" onChange={(e) => patch({ tuning: e.target.value })} />
-                <small className="li-sub wrap">Si una canción va en esa afinación, te sugerimos cambiar a este en vez de reafinar.</small>
+                <small className="li-sub wrap">Al marcarlo en una canción, esta queda como tu afinación. Déjalo vacío si lo afinas según cada canción.</small>
               </label>
               <label className="check-row"><input type="checkbox" checked={draft.isDefault} onChange={(e) => patch({ isDefault: e.target.checked })} /><span>Es el que uso normalmente</span></label>
             </>
