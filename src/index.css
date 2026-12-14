@@ -1246,3 +1246,5 @@ input, select, textarea { border-radius: var(--r-m); }
 /* Mi equipo en cada canción: instrumentos para marcar y una fila por pedal. */
 .gear-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: center; }
 .gear-row > span { font-weight: 700; overflow-wrap: anywhere; }
+
+.stage-chip.guest { max-width: 100%; overflow-wrap: anywhere; text-align: center; }

@@ -394,6 +394,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
       <div className="stage-chips">
         {cur.key && <span className="stage-chip key">{cur.key}</span>}
         <span className="stage-chip">{cur.bpm} bpm{cur.meter && cur.meter !== '4/4' ? ` · ${cur.meter}` : ''}</span>
+        {cur.guest && <span className="stage-chip guest">Invitado: {cur.guest}</span>}
       </div>
       <dl className="stage-setup" aria-label={view ? `Lo que debes tener puesto (${view})` : 'Lo que hay que tener puesto'}>
         {setupRows.map((r) => (
@@ -404,7 +405,6 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
         ))}
       </dl>
       {cur.keyChanges.map((k, n) => <div key={n} className="stage-warn">Cambio de tono: {keyChangeLabel(k)}</div>)}
-      {cur.guest && <div className="stage-artist">{cur.guest}</div>}
       {kind === 'rhythm' && sections.length > 0 && <p className="stage-structure"><b>Estructura</b>{sections.join(' · ')}</p>}
       {cur.personal && <p className="stage-mynote personal"><b>Mi anotación</b>{cur.personal}</p>}
       {myNote && <p className="stage-mynote"><b>Para ti · {view}</b>{myNote}</p>}

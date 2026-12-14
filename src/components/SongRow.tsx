@@ -40,7 +40,7 @@ export default function SongRow({ song, onEdit }: Props) {
               {!standard && <span className="flag">{tuningSummary(song)}</span>}
               {song.meter && song.meter !== '4/4' && <span title={meterSpec(song.meter).hint}>Compás {song.meter}</span>}
               {song.keyChanges.map((k, i) => <span key={i} className="flag">{keyChangeLabel(k)}</span>)}
-              {song.guest && <span>{song.guest}</span>}
+              {song.guest && <span>Invitado: {song.guest}</span>}
               {song.status === 'paused' && <span>{statusLabel.paused}</span>}
             </div>
           )}
