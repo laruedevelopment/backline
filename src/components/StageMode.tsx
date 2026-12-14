@@ -52,8 +52,12 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   const me = useAuth((a) => a.session?.user.id)
   const [picked, setPicked] = useState<string | null>(readInstrument)
   const [picking, setPicking] = useState(false)
-  // Lo que toca esta persona en esta canción: el que le asignaron en «Quién toca» o, si no, el de la banda o el que eligió aquí.
-  const who = songs[i]?.myRole || instrument || picked
+  // Lo que toca esta persona en cada canción: lo que acaba de elegir aquí; si no, sus roles en «Quién toca»; si no, el de su perfil.
+  const [chosen, setChosen] = useState<string | null>(null)
+  const rolesOf = (s?: StageSong) => (chosen ? [chosen] : s?.myRoles?.length ? s.myRoles : [instrument || picked || ''].filter(Boolean))
+  const roles = rolesOf(songs[i])
+  // Quien canta y toca ve lo de su instrumento (acordes incluidos), no la vista de solo voz.
+  const who = roles.find((r) => instrumentKind(r) !== 'voice') ?? roles[0] ?? null
   const [mine, setMine] = useState(true)
   const [vw, setVw] = useState(() => window.innerWidth)
   useEffect(() => {
@@ -92,7 +96,9 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     const all = cur.lyrics ? parseChart(cur.lyrics) : []
     return kind === 'rhythm' ? [] : kind === 'voice' ? all.filter((l) => l.kind !== 'chords') : all
   }, [cur.lyrics, kind])
-  const forView = (s: Song): Song => (view ? { ...s, tunings: tuningsFor(s, view, me) } : s)
+  // Cada canción se mira con lo que se toca en ESA canción, no en la que está sonando.
+  const forMe = (s: StageSong): Song => (rolesOf(s).length ? { ...s, tunings: tuningsFor(s, rolesOf(s), me) } : s)
+  const forView = (s: StageSong): Song => (view ? forMe(s) : s)
   const myNote = view ? noteFor(cur, view) : ''
   // Afinación, capo y pitch shifter de quien está mirando. «Cambia» = distinto a la canción anterior.
   const setup = setupOf(forView(cur))
@@ -230,6 +236,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
 
   const pickInstrument = (name: string | null) => {
     setPicked(name)
+    setChosen(name)
     setMine(!!name)
     setPicking(false)
     setShift(0)
@@ -432,7 +439,8 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     </div>
   )
 
-  const nextChanges = next ? setupChanges(forView(cur), forView(next)) : []
+  // «Después» son órdenes para quien mira: siempre lo suyo, aunque esté viendo la información de «Todo».
+  const nextChanges = next ? setupChanges(forMe(cur), forMe(next)) : []
 
   return (
     <div className={`stage ${forced ? 'rotated' : ''}`} role="dialog" aria-modal="true" aria-label="Modo escenario"

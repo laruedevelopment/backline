@@ -20,13 +20,19 @@ export function instrumentKind(instrument: string): Kind {
   return 'melodic'
 }
 
-/** Afinaciones que le tocan a este instrumento (las de «Todos» también). */
-/** Una afinación asignada a una persona solo le toca a ella; las demás, a quien toca ese instrumento. */
-/** Si hay una propia (de su instrumento o de la persona), manda sobre la de «Todos». */
-export const tuningsFor = (song: Song, instrument: string, profileId?: string): Tuning[] => {
-  const mine = song.tunings.filter((t) => (t.profileId ? t.profileId === profileId : sameInstrument(t.instrument, instrument)))
-  const own = mine.filter((t) => t.profileId || !/^todos?$/.test(norm(t.instrument)))
-  return own.length ? own : mine
+/**
+ * Afinaciones que le tocan a una persona según lo que toca en la canción (puede ser más de un rol: voz y guitarra).
+ * Prioridad: la puesta a su nombre, después la de su instrumento y, si no hay ninguna, la de «Todos».
+ */
+export const tuningsFor = (song: Song, instruments: string | string[], profileId?: string): Tuning[] => {
+  const roles = [instruments].flat()
+  const isAll = (t: Tuning) => /^todos?$/.test(norm(t.instrument))
+  const plays = (t: Tuning) => roles.some((r) => sameInstrument(t.instrument, r))
+  const personal = song.tunings.filter((t) => t.profileId && t.profileId === profileId)
+  // Lo de su instrumento solo cuenta donde no tenga algo a su nombre.
+  const byInstrument = song.tunings.filter((t) => !t.profileId && !isAll(t) && plays(t) && !personal.some((p) => isAll(p) || sameInstrument(p.instrument, t.instrument)))
+  const own = [...personal, ...byInstrument]
+  return own.length ? own : song.tunings.filter((t) => !t.profileId && isAll(t))
 }
 
 /** Nota escrita para este instrumento, si hay. */
