@@ -64,7 +64,9 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
   const [gearDraft, setGearDraft] = useState<SongGear>()
   const myGear: SongGear = gearDraft ?? (song ? gear.songs[song.id] : undefined) ?? {}
   const myRoles = lineup.filter((l) => l.profileId === gear.userId).map((l) => l.instrument)
-  const myTuning = setupOf({ ...s, tunings: withMyInstrument(s, myRoles.length ? tuningsFor(s, myRoles, gear.userId) : s.tunings, gear.items, myGear, gear.userId) }).tuning
+  // Sin «Quién toca», lo que toco lo dice el instrumento que marqué.
+  const playing = myRoles.length ? myRoles : gear.items.filter((g) => g.kind === 'instrumento' && g.id in myGear).map((g) => g.instrument)
+  const myTuning = setupOf({ ...s, tunings: withMyInstrument(s, tuningsFor(s, playing, gear.userId), gear.items, myGear, gear.userId) }).tuning
   const setTuning = (i: number, p: Partial<Song['tunings'][number]>) =>
     patch({ tunings: s.tunings.map((x, j) => (j === i ? { ...x, ...p } : x)) })
   const setChange = (i: number, p: Partial<Song['keyChanges'][number]>) =>

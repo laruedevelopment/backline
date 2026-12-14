@@ -100,7 +100,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   }, [cur.lyrics, kind])
   // Cada canción se mira con lo que se toca en ESA canción, no en la que está sonando.
   const gear = useMyGear()
-  const forMe = (s: StageSong): Song => ({ ...s, tunings: withMyInstrument(s, rolesOf(s).length ? tuningsFor(s, rolesOf(s), me) : s.tunings, gear.items, gear.songs[s.id], me) })
+  const forMe = (s: StageSong): Song => ({ ...s, tunings: withMyInstrument(s, rolesOf(s).length || s.tunings.some((t) => t.profileId === me) ? tuningsFor(s, rolesOf(s), me) : s.tunings, gear.items, gear.songs[s.id], me) })
   const forView = (s: StageSong): Song => (view ? forMe(s) : s)
   const myNote = view ? noteFor(cur, view) : ''
   // Con «Mi equipo»: qué instrumento toma en cada canción, en qué quedó afinado y cómo van sus pedales.
