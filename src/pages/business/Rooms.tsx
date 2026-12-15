@@ -18,7 +18,7 @@ export default function BusinessRooms() {
   const venue = useVenue()
   const qc = useQueryClient()
   const { data: rooms = [], isLoading } = useQuery({ queryKey: ['venue-rooms', venue.id], queryFn: () => listRooms(venue.id) })
-  const { data: hours = [] } = useQuery({ queryKey: ['venue-hours', venue.id], queryFn: () => listHours(venue.id) })
+  const { data: hours = [], isSuccess: hoursReady } = useQuery({ queryKey: ['venue-hours', venue.id], queryFn: () => listHours(venue.id) })
   const { data: sources = [] } = useQuery({ queryKey: ['calendar-sources', venue.id], queryFn: () => listCalendarSources(venue.id) })
   const { data: equipment = [] } = useQuery({ queryKey: ['equipment', venue.id], queryFn: () => listEquipment(venue.id) })
   const equipByRoom = byRoom(equipment)
@@ -122,7 +122,7 @@ export default function BusinessRooms() {
       <BlocksSection venueId={venue.id} rooms={rooms} />
 
       <div className="section-title">Horario de atención</div>
-      <HoursEditor venueId={venue.id} initial={hours} />
+      {hoursReady ? <HoursEditor venueId={venue.id} initial={hours} /> : <p className="li-sub">Cargando el horario…</p>}
       </>
       )}
 

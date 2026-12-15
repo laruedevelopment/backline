@@ -3,6 +3,11 @@ const KEY = 'backline-pending-invite'
 // Mismo formato que genera la base de datos: letras y números, sin signos.
 const VALID = /^[a-z0-9]{4,40}$/
 
+/** Lo que la persona pega: el código solo o el link completo («…/unirse/abc123»). Devuelve solo el código. */
+export const extractInvite = (raw: string) => {
+  const m = raw.match(/unirse\/([A-Za-z0-9]+)/)
+  return normalizeInvite(m ? m[1] : raw)
+}
 export const normalizeInvite = (raw: string) => raw.trim().toLowerCase()
 export const isInviteCode = (raw: string) => VALID.test(normalizeInvite(raw))
 

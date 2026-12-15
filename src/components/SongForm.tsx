@@ -94,7 +94,7 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
         artist: s.artist.trim(),
         bpm: Math.min(300, Math.max(30, Number(bpm) || 100)),
         minutes: Math.min(30, Math.max(1, Number(minutes) || 4)),
-        tunings: s.tunings.filter((t) => t.tuning.trim()).map((t) => (t.profileId ? t : { instrument: t.instrument, tuning: t.tuning, ...(t.capo ? { capo: t.capo } : {}), ...(t.shift ? { shift: t.shift } : {}) })),
+        tunings: s.tunings.filter((t) => t.tuning.trim() || t.capo || t.shift).map((t) => ({ ...t, tuning: t.tuning.trim() || 'E estándar' })).map((t) => (t.profileId ? t : { instrument: t.instrument, tuning: t.tuning, ...(t.capo ? { capo: t.capo } : {}), ...(t.shift ? { shift: t.shift } : {}) })),
         lineup: lineup.filter((l) => l.instrument.trim() && (l.profileId || l.guest?.trim())).map((l) => ({ ...l, instrument: l.instrument.trim(), guest: l.profileId ? undefined : l.guest?.trim() })),
         keyChanges: s.keyChanges.filter((k) => k.from.trim() && k.to.trim()),
         links: { youtube: yt || undefined, spotify: sp || undefined },

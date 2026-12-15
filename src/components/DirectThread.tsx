@@ -22,7 +22,7 @@ export default function DirectThread({ friend }: { friend: Person }) {
   const lastId = posts?.[posts.length - 1]?.id
   useEffect(() => {
     if (!me || !supabase) return
-    void markDirectRead(me, id).then(() => qc.invalidateQueries({ queryKey: ['friends'] })).catch(() => {})
+    void markDirectRead(me, id).then(() => Promise.all([qc.invalidateQueries({ queryKey: ['friends'] }), qc.invalidateQueries({ queryKey: ['conversations'] })])).catch(() => {})
   }, [me, id, lastId, qc])
 
   if (!me || !posts) return <ListSkeleton rows={4} />
@@ -35,7 +35,7 @@ export default function DirectThread({ friend }: { friend: Person }) {
       placeholder="Escribe un mensaje…" emptyText={`Escríbele a ${friend.name.split(' ')[0]} para empezar la conversación.`}
       canDelete={() => true}
       onDelete={async (p) => { if (await ask({ title: '¿Borrar el mensaje?', body: 'Se borra para los dos. Si es acoso, denúncialo antes de borrarlo.', confirmLabel: 'Borrar' })) remove.mutate(p.id) }}
-      onSend={async (body) => { await sendDirect(me, id, body); await qc.invalidateQueries({ queryKey: ['dm'] }); await qc.invalidateQueries({ queryKey: ['friends'] }) }}
+      onSend={async (body) => { await sendDirect(me, id, body); await qc.invalidateQueries({ queryKey: ['dm'] }); await qc.invalidateQueries({ queryKey: ['friends'] }); await qc.invalidateQueries({ queryKey: ['conversations'] }) }}
     />
     {report && <ReportSheet target={report} onClose={() => setReport(null)} />}
     </>

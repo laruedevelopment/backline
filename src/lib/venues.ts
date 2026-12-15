@@ -266,7 +266,10 @@ export async function myBookings(): Promise<Booking[]> {
 }
 
 export async function venueBookings(venueId: string): Promise<Booking[]> {
-  const { data, error } = await db().from('bookings').select(BOOKING_COLS).eq('venue_id', venueId).order('starts_at', { ascending: true }).limit(200)
+  const { data, error } = await db().from('bookings').select(BOOKING_COLS).eq('venue_id', venueId)
+    // Solo lo reciente y lo futuro (más las devoluciones pendientes): con el tiempo, las 200 más viejas taparían las solicitudes nuevas.
+    .or(`ends_at.gte.${new Date(Date.now() - 30 * 86400000).toISOString()},pay_status.eq.refund_due`)
+    .order('starts_at', { ascending: true }).limit(300)
   if (error) throw error
   return hydrate(data as BookingRow[])
 }

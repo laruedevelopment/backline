@@ -59,4 +59,8 @@ describe('wrapAligned', () => {
   it('no toca lo que ya cabe', () => {
     expect(wrapAligned(['Am', 'Hola'], 20)).toEqual([['Am', 'Hola']])
   })
+  it('una frase de la letra que empieza con una palabra de sección no es una sección', () => {
+    for (const t of ['Solo quiero verte hoy', 'Coro de ángeles cantan', 'Final de la historia', 'Puente de cristal']) expect(parseChart(t)[0].kind).toBe('lyric')
+    for (const t of ['Coro', 'Verso 1', 'Intro (x2)', 'Solo:', 'Pre-coro', 'Puente x2', '[Final]']) expect(parseChart(t)[0].kind).toBe('section')
+  })
 })

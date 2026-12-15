@@ -42,7 +42,7 @@ export default function ProfilePage() {
   }
   if (isLoading || !data) return <ListSkeleton rows={4} />
   // key: si el perfil cambia desde afuera, el formulario se reinicia con los datos nuevos.
-  return <ProfileView key={JSON.stringify(data)} initial={data} userId={session.user.id} email={session.user.email ?? ''} />
+  return <ProfileView key={session.user.id} initial={data} userId={session.user.id} email={session.user.email ?? ''} />
 }
 
 function ProfileView({ initial, userId, email }: { initial: Profile; userId: string; email: string }) {

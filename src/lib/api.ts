@@ -48,10 +48,11 @@ const SONG_COLS = 'id, band_id, title, artist, key, bpm, minutes, meter, status,
 const publicUrl = (path: string) => db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 
 export async function myBands(userId: string): Promise<Band[]> {
-  const { data, error } = await db().from('band_members').select('role, bands(id, name, city, genres, bio, links, logo_path, is_public)').eq('profile_id', userId)
+  const { data, error } = await db().from('band_members').select('role, guest_until, bands(id, name, city, genres, bio, links, logo_path, is_public)').eq('profile_id', userId)
   if (error) throw error
-  type Row = { role: string; bands: { id: string; name: string; city: string | null; genres: string[]; bio: string | null; links: BandLinks; logo_path: string | null; is_public: boolean } }
-  return (data as unknown as Row[]).map(({ role, bands: b }) => ({
+  type Row = { role: string; guest_until: string | null; bands: { id: string; name: string; city: string | null; genres: string[]; bio: string | null; links: BandLinks; logo_path: string | null; is_public: boolean } | null }
+  // Un invitado con plazo vencido conserva su fila pero ya no ve la banda (llega null): no cuenta y no debe romper las demás.
+  return (data as unknown as Row[]).filter((r): r is Row & { bands: NonNullable<Row['bands']> } => !!r.bands).map(({ role, bands: b }) => ({
     id: b.id, name: b.name, city: b.city, role, genres: b.genres, bio: b.bio, links: b.links,
     logoPath: b.logo_path, logoUrl: b.logo_path ? publicUrl(b.logo_path) : null, isPublic: b.is_public,
   }))
@@ -258,7 +259,7 @@ export async function updateBand(id: string, b: { name: string; city: string; ge
 }
 
 export async function setMemberRole(bandId: string, profileId: string, role: 'admin' | 'member' | 'guest') {
-  const { error } = await db().from('band_members').update({ role }).eq('band_id', bandId).eq('profile_id', profileId)
+  const { error } = await db().rpc('set_member_role', { p_band: bandId, p_to: profileId, p_role: role })
   if (error) throw error
 }
 

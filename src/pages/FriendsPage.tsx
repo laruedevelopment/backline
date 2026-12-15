@@ -27,8 +27,10 @@ export default function FriendsPage() {
   const incoming = (all ?? []).filter((f) => f.direction === 'in')
   const friends = (all ?? []).filter((f) => f.direction === 'friend').sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))
   const sent = (all ?? []).filter((f) => f.direction === 'out')
-  const msgReq = convs.filter((c) => c.state === 'request_in')
-  const chats = convs.filter((c) => c.state !== 'request_in').sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))
+  // Quien ya es amigo se ve en «Amigos»: no se repite como conversación aparte.
+  const friendIds = new Set(friends.map((f) => f.id))
+  const msgReq = convs.filter((c) => c.state === 'request_in' && !friendIds.has(c.id))
+  const chats = convs.filter((c) => c.state !== 'request_in' && !friendIds.has(c.id)).sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))
 
   return (
     <>

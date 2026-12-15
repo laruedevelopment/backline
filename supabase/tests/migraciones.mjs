@@ -769,6 +769,24 @@ await ok('un invitado vencido que vuelve con un código nuevo recupera el acceso
   eq(m.vigente, true, 'sigue vencido')
   await pg.query(`delete from public.band_members where band_id=$1 and profile_id in ($2,$3)`, [band, U.replier, U.member]); await pg.query(`delete from public.band_invites where band_id=$1`, [band])
 })
+await ok('subir a un invitado a integrante le quita el plazo; el traspaso solo va a integrantes vigentes', async () => {
+  await pg.query(`delete from public.band_members where band_id=$1 and profile_id=$2`, [band, U.replier])
+  await pg.query(`insert into public.band_members (band_id, profile_id, role, guest_until) values ($1,$2,'guest', current_date + 3)`, [band, U.replier])
+  await rejects_inline(() => as('leader', `select public.transfer_ownership($1,$2)`, [band, U.replier]), 'el liderazgo no pasa a un invitado')
+  await as('leader', `select public.set_member_role($1,$2,'member')`, [band, U.replier])
+  const [m] = (await pg.query(`select role, guest_until from public.band_members where band_id=$1 and profile_id=$2`, [band, U.replier])).rows
+  eq(m.role, 'member', 'rol'); eq(m.guest_until, null, 'sigue con plazo')
+  await rejects_inline(() => as('replier', `select public.set_member_role($1,$2,'admin')`, [band, U.replier]), 'un integrante no cambia roles')
+  await pg.query(`delete from public.band_members where band_id=$1 and profile_id=$2`, [band, U.replier])
+})
+await ok('un invitado vigente que usa un código de integrante pasa a integrante', async () => {
+  await pg.query(`insert into public.band_members (band_id, profile_id, role, guest_until) values ($1,$2,'guest', current_date + 3)`, [band, U.replier])
+  const [inv] = await as('leader', `insert into public.band_invites (band_id, role) values ($1,'member') returning code`, [band])
+  await as('replier', `select public.join_band($1)`, [inv.code])
+  const [m] = (await pg.query(`select role, guest_until from public.band_members where band_id=$1 and profile_id=$2`, [band, U.replier])).rows
+  eq(m.role, 'member', 'rol'); eq(m.guest_until, null, 'plazo')
+  await pg.query(`delete from public.band_members where band_id=$1 and profile_id=$2`, [band, U.replier]); await pg.query(`delete from public.band_invites where band_id=$1`, [band])
+})
 await ok('el link público aguanta etiquetas con id raro y etiquetas que no son lista', async () => {
   const [sg] = await as('leader', `insert into public.songs (band_id, title) values ($1,'Rara') returning id`, [band])
   const items = JSON.stringify([{ t: 'l', id: 'no-es-uuid', text: 'Pausa' }, { t: 's', id: sg.id, tags: 'no-es-lista' }])

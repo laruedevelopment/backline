@@ -50,7 +50,18 @@ function toBlocks(chart: ChartLine[], shiftLine: (s: string) => string, mono: bo
 /** Pantalla limpia para el toque: canción actual en grande, tono, afinación y la siguiente. */
 /** `instrument`: lo que toca quien lo abre. Con eso ve primero lo suyo: su afinación, su nota y, según el instrumento, la letra o los acordes. */
 export default function StageMode({ songs, instrument, onClose }: { songs: StageSong[]; instrument?: string | null; onClose: () => void }) {
-  const [i, setI] = useState(0)
+  // La posición se guarda: si el celular recarga la página o el sistema la cierra en pleno toque, se vuelve a la misma canción.
+  const posKey = `backline-stage-pos:${songs[0]?.id ?? ''}:${songs.length}`
+  const [i, setI] = useState(() => { try { const n = Number(sessionStorage.getItem(posKey)); return Number.isInteger(n) && n >= 0 && n < songs.length ? n : 0 } catch { return 0 } })
+  useEffect(() => { try { sessionStorage.setItem(posKey, String(i)) } catch { /* solo en memoria */ } }, [i, posKey])
+  // El botón «Atrás» del celular cierra el escenario (no la página); al salir se limpia la entrada extra del historial.
+  useEffect(() => {
+    history.pushState({ ...history.state, stage: true }, '')
+    const onPop = () => onClose()
+    window.addEventListener('popstate', onPop)
+    return () => { window.removeEventListener('popstate', onPop); if (history.state?.stage) history.back() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const me = useAuth((a) => a.session?.user.id)
   const [picked, setPicked] = useState<string | null>(readInstrument)
   const [picking, setPicking] = useState(false)
@@ -67,7 +78,8 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  const [shift, setShift] = useState(0)
+  // El tono se recuerda por canción: si vuelves atrás sin querer no pierdes el ajuste.
+  const [shifts, setShifts] = useState<Record<string, number>>({})
   const [size, setSize] = useState(readSize)
   const [cols, setCols] = useState<1 | 2>(readCols)
   const [fit, setFit] = useState(readFit)
@@ -79,6 +91,8 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   const [forced, setForced] = useState(false) // giro por CSS cuando el navegador no deja bloquear la orientación
   const [locked, setLocked] = useState(false)
   const cur = songs[Math.min(i, songs.length - 1)]
+  const shift = shifts[cur.id] ?? 0
+  const setShift = (f: number | ((v: number) => number)) => setShifts((m) => ({ ...m, [cur.id]: typeof f === 'function' ? f(m[cur.id] ?? 0) : f }))
   const next = songs[i + 1]
   // Deslizar a los lados cambia de canción (en el celular no hay teclado). Se ignora si el dedo empezó sobre la letra y fue un desplazamiento vertical.
   const [touch, setTouch] = useState<{ x: number; y: number } | null>(null)
@@ -257,8 +271,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     try { if (name) localStorage.setItem(INSTR_KEY, name); else localStorage.removeItem(INSTR_KEY) } catch { /* solo en memoria */ }
   }
 
-  // Cada canción empieza en su tono original.
-  const go = (n: number) => { setI(n); setShift(0) }
+  const go = (n: number) => setI(n)
 
   // Metrónomo: pre-conteo antes de la canción (y, si se quiere, clic durante toda la canción). Al cambiar de canción puede dar el pre-conteo solo.
   const [click, setClick] = useState<StageClickSettings>(readStageClick)
@@ -330,7 +343,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
     if (guard && Date.now() - armedAt.current > 3000) {
       armedAt.current = Date.now()
       setEndHint(dir === 1 ? `Fin de la canción. Pulsa otra vez para pasar a «${target.title}»` : `Inicio de la canción. Pulsa otra vez para volver a «${target.title}»`)
-      setTimeout(() => setEndHint(''), 3000)
+      window.setTimeout(() => setEndHint(''), 3000)
       return
     }
     armedAt.current = 0; setEndHint('')
@@ -392,7 +405,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
       <span className="stage-break" aria-hidden />
       {cur.tags && cur.tags.length > 0 && <div className="stage-tags">{cur.tags.map((t) => <span key={t}>{t}</span>)}</div>}
       <div className="stage-chips">
-        {cur.key && <span className="stage-chip key">{cur.key}</span>}
+        {cur.key && <span className="stage-chip key">{shift ? `${transposeChordLine(cur.key, shift)} (${transposeLabel(shift)})` : cur.key}</span>}
         <span className="stage-chip">{cur.bpm} bpm{cur.meter && cur.meter !== '4/4' ? ` · ${cur.meter}` : ''}</span>
         {cur.guest && <span className="stage-chip guest">Invitado: {cur.guest}</span>}
       </div>

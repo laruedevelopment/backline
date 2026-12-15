@@ -5,7 +5,7 @@
 export type ChartLine = { kind: 'chords' | 'lyric' | 'section' | 'blank'; text: string }
 
 const CHORD = /^[A-G](?:#|b)?(?:maj|min|dim|aug|sus|add|m|M)?\d{0,2}(?:sus[24]?|add\d{1,2}|maj\d{1,2}|[#b]\d{1,2})*(?:\([^)\s]*\))?(?:\/[A-G](?:#|b)?)?$/
-const SECTION = /^\s*[[(]?\s*(intro|verso|estrofa|pre-?\s?coro|estribillo|coro|puente|solo|interludio|outro|final|verse|chorus|bridge|pre-?chorus)\b[^\n]{0,24}$/i
+const SECTION = /^\s*[[(]?\s*(intro|verso|estrofa|pre-?\s?coro|estribillo|coro|puente|solo|interludio|outro|final|instrumental|verse|chorus|bridge|pre-?chorus)\s*\d{0,2}\s*[\])]?\s*(?:[:\-–]\s*)?(?:\([^)\n]{0,20}\)|x\s?\d{1,2})?\s*:?\s*$/i
 
 const isChordToken = (t: string) => CHORD.test(t)
 

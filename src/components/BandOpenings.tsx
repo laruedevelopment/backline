@@ -5,6 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { ask } from '../lib/confirm'
 import { instrumentOptions } from '../lib/identity'
+import { createInvite } from '../lib/api'
+import { inviteLink } from '../lib/pendingInvite'
+import { sendDirect } from '../lib/social'
 import { createOpening, deleteOpening, kindText, listBandOpenings, listReplies, setOpeningStatus, type MyOpening, type NewOpening } from '../lib/openings'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../store/useAuth'
@@ -35,7 +38,7 @@ export default function BandOpenings({ bandId, bandName, city, isPublic }: { ban
     <>
       <h2 className="section-title">Busco músico</h2>
       <HelpRow text="¿Se fue el bajista o uno está enfermo para un toque? Publica qué necesitas y los músicos de Comunidad te responden." />
-      {!isPublic && <p className="li-sub wrap" style={{ color: 'var(--amber)' }}>Para que otros músicos vean tus búsquedas, la banda debe ser pública (actívalo arriba, en «Banda pública»).</p>}
+      {!isPublic && <p className="li-sub wrap" style={{ color: 'var(--amber)' }}>Para que otros músicos vean tus búsquedas, la banda debe ser pública (actívalo en Ajustes, en «Perfil público de la banda»).</p>}
       {items.length > 0 && (
         <div className="list">
           {items.map((o) => (
@@ -78,16 +81,36 @@ export default function BandOpenings({ bandId, bandName, city, isPublic }: { ban
           <div className="sheet-foot"><div className="row"><button type="button" className="btn" onClick={() => setForm(null)}>Cancelar</button><button className="btn primary grow" disabled={create.isPending}>{create.isPending ? 'Publicando…' : 'Publicar'}</button></div></div>
         </Sheet>
       )}
-      {viewing && <Replies opening={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <Replies opening={viewing} bandId={bandId} bandName={bandName} onClose={() => setViewing(null)} />}
     </>
   )
 }
 
-function Replies({ opening, onClose }: { opening: MyOpening; onClose: () => void }) {
+const APP_URL = typeof window === 'undefined' ? '' : `${window.location.origin}${import.meta.env.BASE_URL}`
+
+function Replies({ opening, bandId, bandName, onClose }: { opening: MyOpening; bandId: string; bandName: string; onClose: () => void }) {
+  const me = useAuth((s) => s.session?.user.id)
+  const [sent, setSent] = useState<Record<string, boolean>>({})
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  // Definitivo: entra como integrante. Temporal: entra como invitado 7 días (luego deja de ver la banda solo).
+  const guestDays = opening.kind === 'temporary' ? 7 : undefined
+  async function invite(profileId: string) {
+    if (!me || busy) return
+    setBusy(profileId); setErr('')
+    try {
+      const code = await createInvite(bandId, me, guestDays)
+      const what = guestDays ? `como invitado por ${guestDays} días` : 'como integrante'
+      await sendDirect(me, profileId, `¡Hola! Te invitamos a entrar a ${bandName} ${what}. Abre este link, entra a Backline y quedas dentro de la banda: ${inviteLink(APP_URL, code)}\n(Si te pide un código: ${code})`)
+      setSent((x) => ({ ...x, [profileId]: true }))
+    } catch { setErr('No se pudo enviar la invitación. Revisa tu conexión e intenta de nuevo.') } finally { setBusy('') }
+  }
   const { data: replies, isLoading } = useQuery({ queryKey: ['opening-replies', opening.id], queryFn: () => listReplies(opening.id) })
   return (
     <Sheet title={`Respuestas · ${opening.instrument}`} onClose={onClose}>
       {isLoading && <p className="li-sub">Cargando…</p>}
+      {replies && replies.length > 0 && <p className="li-sub wrap">«Invitar» le manda por mensaje un link de la banda: al abrirlo queda dentro{guestDays ? ' como invitado por 7 días' : ' como integrante'}.</p>}
+      {err && <p className="form-error" role="alert">{err}</p>}
       {replies && replies.length === 0 && <p className="li-sub">Todavía nadie respondió.</p>}
       <div className="list">
         {replies?.map((r) => {
@@ -99,7 +122,8 @@ function Replies({ opening, onClose }: { opening: MyOpening; onClose: () => void
                 <div className="li-sub">{[r.instruments.slice(0, 3).join(' · '), r.city].filter(Boolean).join(' · ')}</div>
                 <p className="opening-details">{r.message}</p>
                 <div className="row" style={{ marginTop: 6 }}>
-                  <Link className="btn sm primary" to={`/explorar/amigos/${r.profileId}`} onClick={onClose}>Escribirle</Link>
+                  <button type="button" className="btn sm primary" disabled={!!busy || sent[r.profileId]} onClick={() => void invite(r.profileId)}>{sent[r.profileId] ? 'Invitación enviada ✓' : busy === r.profileId ? 'Enviando…' : guestDays ? 'Invitar 7 días' : 'Invitar a la banda'}</button>
+                  <Link className="btn sm" to={`/explorar/amigos/${r.profileId}`} onClick={onClose}>Escribirle</Link>
                   <Link className="btn sm" to={`/explorar/musicos/${r.profileId}`} onClick={onClose}>Ver perfil</Link>
                 </div>
               </div>

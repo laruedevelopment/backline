@@ -266,7 +266,7 @@ function MemberSheet({ member, people, me, bandId, isOwner, isAdmin, onClose, on
               <option value="guest">Invitado: solo ve y confirma asistencia</option>
             </select>
           </label>
-          {isOwner && (
+          {isOwner && member.role !== 'guest' && (
             <button className="btn" disabled={busy} onClick={async () => (await ask({ title: `¿Traspasar el liderazgo a ${member.name}?`, body: 'Tú quedas como admin. Solo el nuevo líder podrá borrar la banda.', confirmLabel: 'Traspasar' })) && void run(() => transferOwnership(bandId, member.profileId))}>
               Traspasar liderazgo
             </button>

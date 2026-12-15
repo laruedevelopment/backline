@@ -76,7 +76,10 @@ export default function SetlistDetailPage() {
   const { setlists, loading, save, remove } = useSetlists(band?.id)
   const [editing, setEditing] = useState(false)
   // «?escenario» (desde «Esta noche» en Inicio) abre directo el modo escenario.
-  const [stage, setStage] = useState(() => new URLSearchParams(window.location.search).has('escenario'))
+  // El escenario abierto se recuerda en la sesión: si el celular recarga la página en pleno toque, vuelve al escenario.
+  const stageKey = `backline-stage-open:${id}`
+  const [stage, setStageRaw] = useState(() => new URLSearchParams(window.location.search).has('escenario') || sessionStorage.getItem(stageKey) === '1')
+  const setStage = (v: boolean) => { setStageRaw(v); try { if (v) sessionStorage.setItem(stageKey, '1'); else sessionStorage.removeItem(stageKey) } catch { /* solo en memoria */ } }
   const [sharing, setSharing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [spotifyDraft, setSpotifyDraft] = useState<string | null>(null)
@@ -145,7 +148,8 @@ export default function SetlistDetailPage() {
   const entryIds = entries.map((e) => e.id)
   const minutes = items.reduce((t, x) => t + x.minutes, 0)
   const changes = items.filter((x, i) => i > 0 && tuningSignature(x) !== tuningSignature(items[i - 1])).length
-  const saveEntries = (next: SetlistItem[]) => { setSaveError(''); save(withItems(list, next)).catch(() => setSaveError('No se pudo guardar el cambio del setlist. Revisa tu conexión e inténtalo de nuevo.')) }
+  const saveSafe = (next: typeof list) => { setSaveError(''); save(next).catch(() => setSaveError('No se pudo guardar el cambio del setlist. Revisa tu conexión e inténtalo de nuevo.')) }
+  const saveEntries = (next: SetlistItem[]) => saveSafe(withItems(list, next))
   const rows = buildRows(entries, songById)
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
@@ -157,7 +161,7 @@ export default function SetlistDetailPage() {
   const stageSongs = items.map((x) => ({ ...x, lyrics: x.lyrics ?? (lyricsById ? lyricsById.get(x.id) : offlineLyrics[x.id]), ...marks.get(x.id), myRoles: x.lineup?.filter((l) => l.profileId === userId).map((l) => l.instrument), personal: memberNotes.find((n) => n.songId === x.id && n.profileId === userId)?.note }))
   const saveName = () => {
     const n = (nameDraft ?? '').trim()
-    if (nameDraft !== null && n && n !== list.name) void save({ ...list, name: n.slice(0, 80) })
+    if (nameDraft !== null && n && n !== list.name) saveSafe({ ...list, name: n.slice(0, 80) })
     setNameDraft(null)
   }
   const spotify = safeLink(list.spotifyUrl, 'spotify')
@@ -167,13 +171,13 @@ export default function SetlistDetailPage() {
     if (spotifyDraft === null || raw === (list.spotifyUrl ?? '')) return setSpotifyDraft(null)
     if (raw && !safeLink(raw, 'spotify')) return setSpotifyError('Pega el link de Spotify completo (empieza por https://).')
     setSpotifyError('')
-    void save({ ...list, spotifyUrl: raw || undefined })
+    saveSafe({ ...list, spotifyUrl: raw || undefined })
     setSpotifyDraft(null)
   }
   const available = songs.filter((s) => !ids.includes(s.id))
   const shown = available.filter((s) => !q.trim() || norm(`${s.title} ${s.artist}`).includes(norm(q)))
   const closeAdd = () => { setAdding(false); setPicked([]); setQ('') }
-  const addPicked = () => { saveEntries([...entries, ...picked.map((id): SetlistItem => ({ t: 's', id }))]); closeAdd() }
+  const addPicked = () => { const fresh = picked.filter((id) => !ids.includes(id)); if (fresh.length) saveEntries([...entries, ...fresh.map((id): SetlistItem => ({ t: 's', id }))]); closeAdd() }
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
   return (
@@ -251,10 +255,10 @@ export default function SetlistDetailPage() {
             <span className="title-row">Invitados de este setlist <InfoTip label="Qué son los invitados del setlist" text="Personas que tocan en este toque sin ser de la banda. Después los eliges en «Quién toca» de cada canción. Para que alguien con cuenta vea el toque y su parte, invítalo en Banda como «Invitado de un toque»." /></span>
             <div className="chips">
               {(list.guests ?? []).map((g) => (
-                <span key={g.id} className="tag key">{g.name} <button type="button" className="msg-del" aria-label={`Quitar a ${g.name}`} onClick={() => void save({ ...list, guests: (list.guests ?? []).filter((x) => x.id !== g.id) })}>×</button></span>
+                <span key={g.id} className="tag key">{g.name} <button type="button" className="msg-del" aria-label={`Quitar a ${g.name}`} onClick={() => saveSafe({ ...list, guests: (list.guests ?? []).filter((x) => x.id !== g.id) })}>×</button></span>
               ))}
             </div>
-            <form className="row" onSubmit={(e) => { e.preventDefault(); const name = guestDraft.trim().slice(0, 40); if (!name || (list.guests ?? []).some((g) => g.name.toLowerCase() === name.toLowerCase()) || (list.guests ?? []).length >= 20) return; void save({ ...list, guests: [...(list.guests ?? []), { id: crypto.randomUUID(), name }] }); setGuestDraft('') }}>
+            <form className="row" onSubmit={(e) => { e.preventDefault(); const name = guestDraft.trim().slice(0, 40); if (!name || (list.guests ?? []).some((g) => g.name.toLowerCase() === name.toLowerCase()) || (list.guests ?? []).length >= 20) return; saveSafe({ ...list, guests: [...(list.guests ?? []), { id: crypto.randomUUID(), name }] }); setGuestDraft('') }}>
               <input value={guestDraft} maxLength={40} placeholder="Nombre del invitado" aria-label="Nombre del invitado" onChange={(e) => setGuestDraft(e.target.value)} />
               <button className="btn" disabled={!guestDraft.trim()}>Agregar</button>
             </form>
@@ -354,7 +358,7 @@ export default function SetlistDetailPage() {
       )}
       {saveError && <p className="form-error" role="alert" style={{ marginTop: 12 }}>{saveError}</p>}
       {sharing && <ShareSetlistSheet name={list.name} setlistId={list.id} canShareLink={band?.role === 'owner' || band?.role === 'admin'} entries={entries} songs={songById} lyrics={lyricsById ?? new Map(Object.entries(offlineLyrics))} onClose={() => setSharing(false)} />}
-      {stage && <StageMode songs={stageSongs} instrument={myInstrument} onClose={() => setStage(false)} />}
+      {stage && stageSongs.length > 0 && <StageMode songs={stageSongs} instrument={myInstrument} onClose={() => setStage(false)} />}
     </>
   )
 }

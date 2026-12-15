@@ -198,7 +198,7 @@ function Nav() {
         <NavLink key={to} to={to} className={() => (match(pathname) ? 'active' : '')} aria-current={match(pathname) ? 'page' : undefined}>
           <span className="icon-wrap">
             <Icon size={22} strokeWidth={1.7} aria-hidden />
-            {!inBusiness && to === '/explorar' && social > 0 && <span className="badge" aria-label={`${social} pendientes en amigos`}>{social > 99 ? '99+' : social}</span>}
+            {!inBusiness && to.startsWith('/explorar') && social > 0 && <span className="badge" aria-label={`${social} pendientes en amigos`}>{social > 99 ? '99+' : social}</span>}
             {!inBusiness && to === '/banda' && unread > 0 && <span className="badge" aria-label={`${unread} mensajes sin leer en el chat`}>{unread > 99 ? '99+' : unread}</span>}
             {inBusiness && to === '/mi-negocio' && pending > 0 && <span className="badge" aria-label={`${pending} solicitudes de reserva por responder`}>{pending}</span>}
           </span>

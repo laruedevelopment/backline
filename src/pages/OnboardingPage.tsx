@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createBand, joinBand } from '../lib/api'
 import { useBands } from '../store/useBandSession'
 import CityInput from '../components/CityInput'
+import { supabase } from '../lib/supabase'
+import { extractInvite } from '../lib/pendingInvite'
 
 type Props = { onCancel?: () => void }
 
@@ -25,7 +27,7 @@ export default function OnboardingPage({ onCancel }: Props) {
     setBusy(true)
     setMsg('')
     try {
-      const id = mode === 'new' ? await createBand(name, city) : await joinBand(code)
+      const id = mode === 'new' ? await createBand(name, city) : await joinBand(extractInvite(code))
       await qc.refetchQueries({ queryKey: ['bands'] })
       setActive(id)
       onCancel?.()
@@ -61,12 +63,13 @@ export default function OnboardingPage({ onCancel }: Props) {
           </>
         ) : (
           <label className="field">Código de invitación
-            <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} required autoFocus autoCapitalize="none" />
+            <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={200} required autoFocus autoCapitalize="none" />
           </label>
         )}
         {msg && <p className="form-error" role="alert">{msg}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Un momento…' : mode === 'new' ? 'Crear banda' : 'Unirme'}</button>
         {onCancel && <button type="button" className="link-btn" onClick={onCancel}>Cancelar</button>}
+        {!onCancel && <button type="button" className="link-btn" onClick={() => void supabase?.auth.signOut()}>Cerrar sesión</button>}
       </form>
     </main>
   )

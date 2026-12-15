@@ -33,7 +33,8 @@ export default function BookingSheet({ venue, rooms, hours, initialRoomId, onClo
   const [date, setDate] = useState(addDays(today, 1))
   const [minutes, setMinutes] = useState(120)
   const [slot, setSlot] = useState<Slot | null>(null)
-  const [bandId, setBandId] = useState<string>(editableBands[0]?.id ?? '')
+  const [pickedBand, setBandId] = useState<string | null>(null)
+  const bandId = pickedBand ?? editableBands[0]?.id ?? ''
   const [phone, setPhone] = useState('')
   const [note, setNote] = useState('')
   const [done, setDone] = useState(false)
