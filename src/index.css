@@ -1248,3 +1248,8 @@ input, select, textarea { border-radius: var(--r-m); }
 .gear-row > span { font-weight: 700; overflow-wrap: anywhere; }
 
 .stage-chip.guest { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+
+/* Con acordes la letra va pegada a la izquierda, con un solo borde: así las líneas partidas y las siguientes quedan alineadas entre sí */
+.chart.mono { align-items: flex-start; text-align: left; }
+.chart.mono > .stage-info.in-scroll, .chart.mono > .stage-mini { align-self: stretch; }
+.chart.mono.cols2 .chart-pair { margin-left: 0; margin-right: 0; }

@@ -562,7 +562,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
               : b.kind === 'line' ? <div key={n} className="chart-lyric">{b.text}</div>
               : (
                 <div key={n} className="chart-pair">
-                  {b.lines.map((l, k) => <div key={k} className={l.chords ? 'chart-chords' : 'chart-lyric'}>{l.text || ' '}</div>)}
+                  {b.lines.map((l, k) => (l.chords && !l.text.trim() && b.lines.length > 1) ? null : <div key={k} className={l.chords ? 'chart-chords' : 'chart-lyric'}>{l.text || ' '}</div>)}
                 </div>
               ))}
           </div>
