@@ -1215,7 +1215,7 @@ input, select, textarea { border-radius: var(--r-m); }
 .stage-setup > div.changed dt { color: #1a0f00; }
 
 /* Un color por tipo de cambio, igual en el escenario y en el setlist: reafinar (rojo), pitch shifter (violeta), capo (verde). */
-:root { --chg-tuning: #f2706a; --chg-shift: #b9a1ff; --chg-capo: #6fd3a6; --chg-gear: #7cc4ff; --chg-pedal: #f49ac1; }
+:root { --chg-tuning: #f2706a; --chg-shift: #b9a1ff; --chg-capo: #6fd3a6; --chg-gear: #7cc4ff; --chg-pedal: #7cc4ff; }
 .tuning { --chg: var(--chg-tuning); } .shift { --chg: var(--chg-shift); } .capo { --chg: var(--chg-capo); }
 .gear { --chg: var(--chg-gear); } .pedal { --chg: var(--chg-pedal); }
 .stage-setup > div.changed { background: var(--chg); border-color: var(--chg); color: #14090a; }
@@ -1271,3 +1271,7 @@ input, select, textarea { border-radius: var(--r-m); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent); }
 
 .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 420px); padding: 12px 16px; border-radius: var(--r-m); background: var(--raise); border: 1px solid var(--line-2); color: var(--text); font-size: 0.9rem; box-shadow: var(--shadow-float); }
+
+/* Estados vacíos: un recuadro tranquilo en vez de texto suelto */
+.empty { padding: 22px 20px; border: 1px dashed var(--line-2); border-radius: var(--r-l); background: color-mix(in srgb, var(--sunk) 70%, transparent); margin-top: 12px; }
+.empty .btn.primary, .empty .link-btn { margin-top: 2px; }

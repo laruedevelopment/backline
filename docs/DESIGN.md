@@ -52,3 +52,12 @@ Se diseña para tres clases de pantalla, no solo celular:
 - **Escritorio (≥ 960 px):** menú lateral y el contenido usa el espacio restante (hasta 1040 px; 1240 desde 1500 px; 1440 desde 1900 px). Listas y tarjetas pasan a 2 columnas desde 1100 px y a 3 desde 1700 px (`.list.cols`, `.explore-grid`).
 - El ancho y el gutter salen de `.main` (`--gutter`); no fijar anchos máximos pequeños en cada página. El texto largo se limita con `ch`, no con el contenedor.
 - Al revisar una pantalla, mirar 390, 768, 1366 y 1920 px (y celular de lado si tiene modo horizontal).
+
+## Ajustes de diciembre (revisión de diseño)
+- **Sombras:** solo lo que flota (botón +, hojas, avisos) lleva sombra. Filas y tarjetas se separan con borde y un fondo un poco más claro (`--raise`).
+- **Radios:** `--r-m` 10 px (botones, campos) y `--r-l` 16 px (tarjetas, hojas). La forma de píldora queda para filtros y etiquetas.
+- **Avatares:** sin aro de color; el ámbar es solo para acción principal, tono y selección.
+- **Colores de cambio en el escenario:** afinación rojo, pitch shifter violeta, capo verde, equipo y pedales azul. Se mantienen distintos a propósito: se leen a distancia.
+- **Texto mínimo:** 0,75 rem (12 px) para etiquetas; toques de 44 px o con zona táctil ampliada.
+- **Estados vacíos:** recuadro punteado con título y una frase que dice qué hacer.
+- **Avisos breves:** `toast()` para lo que falla sin mensaje propio en la pantalla.

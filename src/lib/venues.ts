@@ -251,10 +251,10 @@ async function hydrate(rows: BookingRow[]): Promise<Booking[]> {
   const venueIds = [...new Set(rows.map((r) => r.venue_id))]
   const roomIds = [...new Set(rows.map((r) => r.room_id))]
   const [v, r] = await Promise.all([
-    db().from('venues').select('id, name, city, owner_id').in('id', venueIds),
+    db().rpc('booking_venues', { p_ids: venueIds }),
     db().from('venue_rooms').select('id, name').in('id', roomIds),
   ])
-  const venues = new Map((v.data ?? []).map((x: { id: string; name: string; city: string; owner_id: string }) => [x.id, x]))
+  const venues = new Map(((v.data ?? []) as { id: string; name: string; city: string; owner_id: string }[]).map((x) => [x.id, x] as const))
   const rooms = new Map((r.data ?? []).map((x: { id: string; name: string }) => [x.id, x.name]))
   return rows.map((b) => ({
     id: b.id, venueId: b.venue_id, roomId: b.room_id, bandId: b.band_id, status: b.status, startsAt: b.starts_at, endsAt: b.ends_at,

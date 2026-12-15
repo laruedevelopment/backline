@@ -8,7 +8,7 @@
 // reserva (no de lo que mande el cliente); cada estado se avisa una sola vez; las suscripciones caducadas se borran.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
-import { buildNotice, type BookingFacts } from './logic.ts'
+import { noticeKey, buildNotice, type BookingFacts } from './logic.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service, { auth: { persistSession: false } })
   const { data: b } = await admin.from('bookings')
-    .select('id, status, source, requested_by, contact_name, starts_at, ends_at, last_notified_status, venue_id, room_id')
+    .select('id, status, source, requested_by, contact_name, starts_at, ends_at, last_notified_status, venue_id, room_id, pay_status, pay_note')
     .eq('id', bookingId).maybeSingle()
   if (!b) return json({ ok: true, sent: 0 })
 
@@ -54,14 +54,14 @@ Deno.serve(async (req) => {
   const facts: BookingFacts = {
     status: b.status, source: b.source, requestedBy: b.requested_by, ownerId: venue.data.owner_id, contactName: b.contact_name,
     roomName: room.data.name, venueName: venue.data.name, startsAt: b.starts_at, endsAt: b.ends_at,
-    autoConfirmed: venue.data.auto_confirm, lastNotifiedStatus: b.last_notified_status,
+    autoConfirmed: venue.data.auto_confirm, lastNotifiedStatus: b.last_notified_status, payStatus: b.pay_status, payNote: b.pay_note,
   }
   const notice = buildNotice(facts, caller)
   if (!notice) return json({ ok: true, sent: 0 })
 
   // Reserva atómica del aviso: si dos llamadas llegan a la vez, solo una continúa.
-  const { data: claimed } = await admin.from('bookings').update({ last_notified_status: b.status })
-    .eq('id', b.id).or(`last_notified_status.is.null,last_notified_status.neq.${b.status}`).select('id')
+  const { data: claimed } = await admin.from('bookings').update({ last_notified_status: noticeKey(facts) })
+    .eq('id', b.id).or(`last_notified_status.is.null,last_notified_status.neq.${noticeKey(facts)}`).select('id')
   if (!claimed?.length) return json({ ok: true, sent: 0 })
 
   const { data: subs } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', notice.to)

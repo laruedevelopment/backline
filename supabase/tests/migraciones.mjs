@@ -1124,6 +1124,12 @@ await ok('una sala con reservas activas o devoluciones pendientes no se borra, n
   await pg.query(`update public.bookings set status='cancelled', pay_status='not_required' where venue_id=$1`, [venue])
   await as('owner', `select public.check_delete_venue($1)`, [venue])
 })
+await ok('el dueño ve los datos de su sala aunque no esté publicada, y quien no tiene reserva no ve una sala sin publicar', async () => {
+  await pg.query(`update public.venues set is_published=false where id=$1`, [venue])
+  eq((await as('owner', `select * from public.booking_venues($1::uuid[])`, [`{${venue}}`])).length, 1, 'dueño')
+  eq((await as('other', `select * from public.booking_venues($1::uuid[])`, [`{${venue}}`])).length, 0, 'ajeno')
+  await pg.query(`update public.venues set is_published=true where id=$1`, [venue])
+})
 await ok('desbloquear quita el bloqueo y la lista solo muestra los míos', async () => {
   await pg.query(`delete from public.user_blocks`)
   await as('owner', `select public.block_user($1)`, [U.member])

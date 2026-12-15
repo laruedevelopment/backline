@@ -53,4 +53,18 @@ describe('buildNotice', () => {
   it('si dueño y solicitante fueran la misma persona no se avisa a sí misma', () => {
     expect(buildNotice({ ...base, requestedBy: 'dueno' }, 'dueno')).toBeNull()
   })
+
+  it('el comprobante de pago avisa al dueño; si lo rechaza o aprueba, avisa a quien pidió', () => {
+    const conf = { ...base, status: 'confirmed' as const }
+    expect(buildNotice({ ...conf, payStatus: 'proof_sent' }, 'banda-user')!.title).toBe('Comprobante de pago recibido')
+    expect(buildNotice({ ...conf, payStatus: 'proof_sent' }, 'banda-user')!.to).toBe('dueno')
+    const rej = buildNotice({ ...conf, payStatus: 'awaiting', payNote: 'Borroso' }, 'dueno')!
+    expect(rej.title).toBe('Tu comprobante no fue aceptado'); expect(rej.to).toBe('banda-user')
+    expect(buildNotice({ ...conf, payStatus: 'paid' }, 'dueno')!.title).toBe('Pago confirmado')
+  })
+  it('cada paso del pago se avisa una sola vez', () => {
+    expect(buildNotice({ ...base, status: 'confirmed', payStatus: 'proof_sent', lastNotifiedStatus: 'confirmed:proof_sent' }, 'banda-user')).toBeNull()
+    // Confirmada y esperando el primer pago: el aviso de «confirmada» ya salió, no se repite como comprobante rechazado.
+    expect(buildNotice({ ...base, status: 'confirmed', payStatus: 'awaiting', lastNotifiedStatus: 'confirmed' }, 'dueno')).toBeNull()
+  })
 })
