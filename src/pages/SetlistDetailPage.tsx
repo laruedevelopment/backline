@@ -19,6 +19,7 @@ import { editLabel, insertLabel, itemsOf, setTags, stageMarks, withItems, type S
 import { LabelSheet, TagsSheet } from '../components/SetlistLabelSheets'
 import { norm } from '../lib/importSetlist'
 import Sheet from '../components/Sheet'
+import PackSheet from '../components/PackSheet'
 import GuestSongSheet from '../components/GuestSongSheet'
 import SongForm from '../components/SongForm'
 import StageMode from '../components/StageMode'
@@ -79,6 +80,7 @@ export default function SetlistDetailPage() {
   // «?escenario» (desde «Esta noche» en Inicio) abre directo el modo escenario.
   // El escenario abierto se recuerda en la sesión: si el celular recarga la página en pleno toque, vuelve al escenario.
   const stageKey = `backline-stage-open:${id}`
+  const [packing, setPacking] = useState(false)
   const [stage, setStageRaw] = useState(() => new URLSearchParams(window.location.search).has('escenario') || sessionStorage.getItem(stageKey) === '1')
   const setStage = (v: boolean) => { setStageRaw(v); try { if (v) sessionStorage.setItem(stageKey, '1'); else sessionStorage.removeItem(stageKey) } catch { /* solo en memoria */ } }
   const [sharing, setSharing] = useState(false)
@@ -269,6 +271,7 @@ export default function SetlistDetailPage() {
         {canEdit && items.length > 0 && <div className="title-row"><span className="li-sub">Cómo se edita</span><InfoTip label="Cómo se edita un setlist" text="Arrastra los puntitos ⋮⋮ para cambiar el orden (también de las etiquetas). Toca una canción para editar sus detalles. Para cambiar el nombre, el link de Spotify, poner etiquetas a una canción o quitar elementos, pulsa «Editar setlist»." /></div>}
         <button className="btn primary block" disabled={!items.length} onClick={() => setStage(true)}>Modo escenario</button>
         <button className="btn block" disabled={!items.length} onClick={() => setSharing(true)}>Compartir…</button>
+        {supabase && <button className="btn block" disabled={!items.length} onClick={() => setPacking(true)}>Qué llevar</button>}
         <div className="act-grid">
         {canEdit && <button className="btn" onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Canciones</button>}
         {canEdit && supabase && band && <button className="btn" disabled={lineupBusy} onClick={() => void applyLineup()} title="Pone en las canciones de este setlist la formación que definiste en Ajustes de la banda">Formación de la banda</button>}
@@ -360,6 +363,7 @@ export default function SetlistDetailPage() {
       )}
       {saveError && <p className="form-error" role="alert" style={{ marginTop: 12 }}>{saveError}</p>}
       {sharing && <ShareSetlistSheet name={list.name} setlistId={list.id} canShareLink={band?.role === 'owner' || band?.role === 'admin'} entries={entries} songs={songById} lyrics={lyricsById ?? new Map(Object.entries(offlineLyrics))} onClose={() => setSharing(false)} />}
+      {packing && <PackSheet songs={stageSongs} instrument={myInstrument} name={list.name} onClose={() => setPacking(false)} />}
       {stage && stageSongs.length > 0 && <StageMode songs={stageSongs} instrument={myInstrument} onClose={() => setStage(false)} />}
     </>
   )

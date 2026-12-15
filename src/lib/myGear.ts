@@ -147,3 +147,40 @@ export function syncMyTuning(tunings: Tuning[], before: GearItem | undefined, af
   return same ? rest : [...rest, ownTuning(band, after, profileId)]
 }
 
+export type PackItem = { item: GearItem; songs: number[]; marked: boolean; positions: string[] }
+export type PackList = { instruments: PackItem[]; controls: PackItem[] }
+
+/**
+ * Lo que hay que llevar a un toque: los instrumentos que se usan en el setlist (los marcados en cada canción o, si no hay marca, el que se sugiere)
+ * y los pedales o amplificadores marcados en alguna canción, con en qué números de canción se usan y en qué posiciones.
+ */
+export function packList(items: GearItem[], songs: PlanSong[]): PackList {
+  const steps = gearPlan(items, songs)
+  const inst = new Map<string, PackItem>()
+  const ctrl = new Map<string, PackItem>()
+  steps.forEach((step, n) => {
+    step.instruments.forEach((i) => {
+      const e = inst.get(i.id) ?? { item: i, songs: [], marked: false, positions: [] }
+      e.songs.push(n + 1)
+      if (songs[n].settings && i.id in songs[n].settings!) e.marked = true
+      inst.set(i.id, e)
+    })
+    step.controls.forEach((c) => {
+      const marked = !!songs[n].settings && c.item.id in songs[n].settings!
+      if (!marked && !ctrl.has(c.item.id)) return
+      const e = ctrl.get(c.item.id) ?? { item: c.item, songs: [], marked: true, positions: [] }
+      if (marked) e.songs.push(n + 1)
+      if (marked && !e.positions.includes(c.value)) e.positions.push(c.value)
+      ctrl.set(c.item.id, e)
+    })
+  })
+  return { instruments: [...inst.values()], controls: [...ctrl.values()].filter((c) => c.songs.length > 0) }
+}
+
+/** «1, 2 y 5» / «1 a 4». */
+export function songNumbers(nums: number[]): string {
+  if (nums.length === 0) return ''
+  if (nums.length > 2 && nums.every((n, k) => k === 0 || n === nums[k - 1] + 1)) return `${nums[0]} a ${nums[nums.length - 1]}`
+  if (nums.length === 1) return String(nums[0])
+  return `${nums.slice(0, -1).join(', ')} y ${nums[nums.length - 1]}`
+}

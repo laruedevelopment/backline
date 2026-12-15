@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gearPlan, parseOptions, syncMyTuning, withGearChanges, withMyInstrument, type GearItem } from './myGear'
+import { gearPlan, packList, parseOptions, songNumbers, syncMyTuning, withGearChanges, withMyInstrument, type GearItem } from './myGear'
 import type { Song } from './song'
 
 const item = (p: Partial<GearItem> & { id: string; name: string }): GearItem => ({ kind: 'instrumento', instrument: 'Guitarra', tuning: '', options: [], defaultOption: '', isDefault: false, notes: '', ...p })
@@ -61,3 +61,19 @@ describe('la afinación que trae el instrumento', () => {
   })
 })
 
+describe('qué llevar al toque', () => {
+  it('junta los instrumentos usados y solo los pedales marcados', () => {
+    const list = packList([strat, tele, comp], [song('E estándar'), song('Drop C'), song('E estándar', { c: 'Single' }), song('E estándar')])
+    expect(list.instruments.map((i) => [i.item.name, i.songs])).toEqual([['Strat', [1, 3, 4]], ['Tele', [2]]])
+    expect(list.controls.map((c) => [c.item.name, c.songs, c.positions])).toEqual([['Compresor', [3], ['Single']]])
+  })
+  it('sin nada marcado no inventa pedales', () => {
+    expect(packList([strat, comp], [song('E estándar')]).controls).toEqual([])
+  })
+  it('dice los números de canción como se leen', () => {
+    expect(songNumbers([1])).toBe('1')
+    expect(songNumbers([1, 3])).toBe('1 y 3')
+    expect(songNumbers([1, 2, 3, 4])).toBe('1 a 4')
+    expect(songNumbers([1, 3, 4])).toBe('1, 3 y 4')
+  })
+})
