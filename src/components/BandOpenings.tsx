@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react'
 import { ask } from '../lib/confirm'
 import { instrumentOptions } from '../lib/identity'
 import { createInvite } from '../lib/api'
+import { useOpeningReplies } from '../lib/useOpeningReplies'
 import { inviteLink } from '../lib/pendingInvite'
 import { sendDirect } from '../lib/social'
 import { createOpening, deleteOpening, kindText, listBandOpenings, listReplies, setOpeningStatus, type MyOpening, type NewOpening } from '../lib/openings'
@@ -23,6 +24,7 @@ export default function BandOpenings({ bandId, bandName, city, isPublic }: { ban
   const [form, setForm] = useState<NewOpening | null>(null)
   const [viewing, setViewing] = useState<MyOpening | null>(null)
   const [error, setError] = useState('')
+  const { markSeen } = useOpeningReplies(bandId, true)
   const { data: items = [] } = useQuery({ queryKey: ['band-openings', bandId], queryFn: () => listBandOpenings(bandId), enabled: !!supabase })
   const refresh = () => qc.invalidateQueries({ queryKey: ['band-openings', bandId] }).then(() => qc.invalidateQueries({ queryKey: ['openings'] }))
   const create = useMutation({
@@ -48,7 +50,7 @@ export default function BandOpenings({ bandId, bandName, city, isPublic }: { ban
                 <div className="li-sub">{[o.neededOn && new Date(`${o.neededOn}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' }), o.details].filter(Boolean).join(' · ') || 'Sin detalles'}</div>
               </div>
               <div className="opening-actions">
-              <button className="btn sm" onClick={() => setViewing(o)}>{o.replies} {o.replies === 1 ? 'respuesta' : 'respuestas'}</button>
+              <button className="btn sm" onClick={() => { setViewing(o); markSeen() }}>{o.replies} {o.replies === 1 ? 'respuesta' : 'respuestas'}</button>
               <button className="btn sm" disabled={toggle.isPending} onClick={() => toggle.mutate(o)}>{o.status === 'open' ? 'Cerrar' : 'Reabrir'}</button>
               <button className="btn sm danger" onClick={async () => { if (await ask({ title: '¿Borrar la búsqueda?', body: 'También se borran las respuestas.', confirmLabel: 'Borrar' })) remove.mutate(o) }}>Borrar</button>
               </div>

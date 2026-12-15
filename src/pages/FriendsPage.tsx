@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Avatar from '../components/Avatar'
 import ListSkeleton from '../components/Skeleton'
 import CommunityNav from '../components/CommunityNav'
-import { acceptFriend, removeFriendship, type Friend } from '../lib/social'
+import { ask } from '../lib/confirm'
+import { acceptFriend, blockUser, removeFriendship, type Friend } from '../lib/social'
 import { useConversations, useFriends } from '../lib/useLive'
 import { supabase } from '../lib/supabase'
 
@@ -21,6 +22,7 @@ export default function FriendsPage() {
   const { data: convs = [] } = useConversations()
   const refresh = () => qc.invalidateQueries({ queryKey: ['friends'] })
   const accept = useMutation({ mutationFn: (f: Friend) => acceptFriend(f.friendshipId), onSuccess: refresh })
+  const block = useMutation({ mutationFn: (f: Friend) => blockUser(f.id), onSuccess: () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ['conversations'] }), qc.invalidateQueries({ queryKey: ['blocked'] })]) })
   const drop = useMutation({ mutationFn: (f: Friend) => removeFriendship(f.friendshipId), onSuccess: refresh })
 
   if (!supabase) return <><CommunityNav title="Amigos" sub="Tus amigos, las solicitudes y tus conversaciones." /><p className="empty">Los amigos necesitan una cuenta. Inicia sesión para usarlos.</p></>
@@ -67,7 +69,7 @@ export default function FriendsPage() {
           <div className="section-title">Solicitudes · {incoming.length}</div>
           <div className="list">
             {incoming.map((f) => (
-              <div key={f.friendshipId} className="li" style={{ minHeight: 64 }}>
+              <div key={f.friendshipId} className="li" style={{ minHeight: 64, flexWrap: "wrap", rowGap: 8 }}>
                 <Avatar name={f.name} url={f.avatarUrl} />
                 <div className="li-main">
                   <div className="li-title">{f.name}</div>
@@ -75,6 +77,7 @@ export default function FriendsPage() {
                 </div>
                 <button className="btn primary sm" disabled={accept.isPending} onClick={() => accept.mutate(f)}>Aceptar</button>
                 <button className="btn sm" disabled={drop.isPending} onClick={() => drop.mutate(f)} aria-label={`Rechazar a ${f.name}`}>Rechazar</button>
+                <button className="btn sm danger" disabled={block.isPending} onClick={async () => { if (await ask({ title: `¿Bloquear a ${f.name}?`, body: 'No podrá enviarte solicitudes ni mensajes. Puedes desbloquearla en Mi perfil.', confirmLabel: 'Bloquear' })) block.mutate(f) }} aria-label={`Bloquear a ${f.name}`}>Bloquear</button>
               </div>
             ))}
           </div>

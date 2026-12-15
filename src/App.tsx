@@ -13,6 +13,7 @@ import OfflineBanner from './components/OfflineBanner'
 import ListSkeleton from './components/Skeleton'
 import ErrorBoundary from './components/ErrorBoundary'
 import UpdateNotice from './components/UpdateNotice'
+import Toaster from './components/Toaster'
 import { reloadForNewVersion } from './lib/reload'
 import ChatDock from './components/ChatDock'
 import TermsGate from './components/TermsGate'
@@ -252,6 +253,7 @@ function Shell() {
           <TopBar />
           <OfflineBanner />
           <UpdateNotice />
+          <Toaster />
           <main className="content">
             {/* Al cambiar de banda se reinicia la pantalla: nada de lo escrito o generado (códigos, búsquedas, formularios) se arrastra de la anterior. */}
             <ErrorBoundary key={`${band?.id ?? 'local'}${pathname}`} compact>

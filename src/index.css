@@ -1269,3 +1269,5 @@ input, select, textarea { border-radius: var(--r-m); }
 .fab { box-shadow: var(--shadow-float); }
 .sheet { box-shadow: var(--shadow-float); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent); }
+
+.toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 420px); padding: 12px 16px; border-radius: var(--r-m); background: var(--raise); border: 1px solid var(--line-2); color: var(--text); font-size: 0.9rem; box-shadow: var(--shadow-float); }

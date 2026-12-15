@@ -1,12 +1,17 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { clearOfflineLyrics } from './offlineLyrics'
+import { toast } from './toast'
 
 const WEEK = 7 * 24 * 3600_000
 const KEY = 'backline-cache-v1'
 
 /** Cliente de datos con caché guardada en el dispositivo: la app abre y muestra lo último sincronizado aunque no haya señal. */
 export const queryClient = new QueryClient({
+  // Lo que falla en silencio (sin mensaje propio en la pantalla) avisa con un mensaje breve en vez de no hacer nada.
+  mutationCache: new MutationCache({
+    onError: (_e, _v, _c, mutation) => { if (!mutation.options.onError && !mutation.meta?.own) toast('No se pudo completar. Revisa tu conexión e intenta de nuevo.') },
+  }),
   defaultOptions: {
     // gcTime >= maxAge, o la caché guardada se descarta antes de poder restaurarse.
     queries: { staleTime: 30_000, gcTime: WEEK, retry: 1 },

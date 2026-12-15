@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     const { data: claimed } = await admin.from('direct_messages').update({ notified_at: new Date().toISOString() }).eq('id', id).is('notified_at', null).select('id')
     if (!claimed?.length) return json({ ok: true, sent: 0 })
     to = [m.recipient]
-    notice = directNotice(caller, await name(caller), m.body)
+    notice = directNotice(caller, await name(caller), m.body, !!friends?.length)
   } else {
     const { data: f } = await admin.from('friendships').select('id, requester, addressee, status, created_at, responded_at, notified_status').eq('id', id).maybeSingle()
     if (!f || f.notified_status === f.status) return json({ ok: true, sent: 0 })

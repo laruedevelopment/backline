@@ -10,7 +10,9 @@ import { waLink } from '../lib/identity'
 import { useAuth } from '../store/useAuth'
 import { ReportSheet } from '../components/ReportSheet'
 import FollowButton from '../components/FollowButton'
-import { acceptFriend, requestFriend } from '../lib/social'
+import { amAdult } from '../lib/feed'
+import { ask as confirmAsk } from '../lib/confirm'
+import { acceptFriend, blockUser, requestFriend } from '../lib/social'
 import { useFriends } from '../lib/useLive'
 import { supabase } from '../lib/supabase'
 
@@ -24,10 +26,15 @@ export default function PublicMusicianPage() {
   const [friendError, setFriendError] = useState('')
   const [reporting, setReporting] = useState(false)
   const rel = friends.find((f) => f.id === id)
+  // Los menores de edad no tienen mensajes, amistades ni seguidores: no se les muestran botones que el sistema rechaza.
+  const { data: adult } = useQuery({ queryKey: ['am-adult', me], queryFn: () => amAdult(me!), enabled: !!supabase && !!me, staleTime: 30 * 60_000 })
   const ask = useMutation({
     mutationFn: () => (rel?.direction === 'in' ? acceptFriend(rel.friendshipId) : requestFriend(me!, id!)),
     onSuccess: () => { setFriendError(''); return qc.invalidateQueries({ queryKey: ['friends'] }) },
-    onError: () => setFriendError('No se pudo. Las amistades son solo entre mayores de edad; revisa tu conexión e intenta de nuevo.'),
+    onError: (e) => {
+      const t = String((e as Error)?.message ?? '')
+      setFriendError(/demasiad/i.test(t) ? 'Hoy ya enviaste muchas solicitudes. Intenta de nuevo mañana.' : /bloque|no puedes/i.test(t) ? 'No puedes enviarle una solicitud a esta persona.' : 'No se pudo enviar la solicitud. Revisa tu conexión e intenta de nuevo.')
+    },
   })
   const musicianQ = useQuery({ queryKey: ['public-musician', id], queryFn: () => getPublicMusician(id!), enabled: !!id })
   const { data: bands = [] } = useQuery({ queryKey: ['public-musician-bands', id], queryFn: () => musicianBands(id!), enabled: !!id })
@@ -57,16 +64,18 @@ export default function PublicMusicianPage() {
       {m.instruments.length > 0 && <div className="chips">{m.instruments.map((i) => <span key={i} className="tag key">{i}</span>)}</div>}
       {m.bio && <p style={{ marginTop: 14, maxWidth: '60ch', whiteSpace: 'pre-line' }}>{m.bio}</p>}
       <div className="row" style={{ marginTop: 14, flexWrap: 'wrap' }}>
-        {supabase && me && m.id !== me && <Link className="btn primary" to={`/explorar/amigos/${m.id}`}>Enviar mensaje</Link>}
-        {supabase && me && m.id !== me && rel?.direction !== 'friend' && (
+        {supabase && me && m.id !== me && adult !== false && <Link className="btn primary" to={`/explorar/amigos/${m.id}`}>Enviar mensaje</Link>}
+        {supabase && me && m.id !== me && adult !== false && rel?.direction !== 'friend' && (
           rel?.direction === 'out' ? <button className="btn" disabled>Solicitud enviada</button>
           : <button className="btn" disabled={ask.isPending} onClick={() => ask.mutate()}>{rel?.direction === 'in' ? 'Aceptar amistad' : 'Agregar amigo'}</button>
         )}
         <button className="btn" onClick={() => void share()}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>
         {m.id === me && <Link className="btn" to="/perfil">Editar mi perfil</Link>}
-        <FollowButton kind="profile" id={m.id} />
+        {adult !== false && <FollowButton kind="profile" id={m.id} />}
         {m.id !== me && me && <button className="btn ghost" onClick={() => setReporting(true)}>Denunciar</button>}
+        {m.id !== me && me && <button className="btn ghost danger" onClick={async () => { if (await confirmAsk({ title: `¿Bloquear a ${m.name}?`, body: 'No podrá enviarte solicitudes ni mensajes. Puedes desbloquearla en Mi perfil.', confirmLabel: 'Bloquear' })) { try { await blockUser(m.id); await qc.invalidateQueries({ queryKey: ['friends'] }); await qc.invalidateQueries({ queryKey: ['blocked'] }); setFriendError('Bloqueaste a esta persona.') } catch { setFriendError('No se pudo bloquear. Intenta de nuevo.') } } }}>Bloquear</button>}
       </div>
+      {adult === false && m.id !== me && <p className="li-sub wrap" style={{ marginTop: 8 }}>Los mensajes, las amistades y seguir perfiles son solo para mayores de edad.</p>}
       {wa && m.id !== me && <p className="li-sub" style={{ marginTop: 8 }}>También puedes escribirle por <a href={wa} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', fontWeight: 600 }}>WhatsApp</a>.</p>}
 
       {reporting && <ReportSheet target={{ kind: 'profile', id: m.id, label: `a ${m.name}` }} onClose={() => setReporting(false)} />}

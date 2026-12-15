@@ -11,6 +11,7 @@ import { ask } from '../../lib/confirm'
 import { byRoom, dimensionsLabel, includedChips, quantityLabel, unitLabel, venueRentals } from '../../lib/equipment'
 import { money, weekOrder, weekdayNames } from '../../lib/slots'
 import { deleteRoom, listCalendarSources, listEquipment, listHours, listRooms, saveHours, saveRoom, syncCalendars, type Hours, type Room } from '../../lib/venues'
+import { toast } from '../../lib/toast'
 import { useVenue } from './BusinessContext'
 
 // Salas de la sala de ensayos: precios, horario de atención y calendarios de Google.
@@ -32,7 +33,7 @@ export default function BusinessRooms() {
 
   async function removeRoom(r: Room): Promise<boolean> {
     if (!(await ask({ title: `¿Borrar «${r.name}»?`, body: 'Se borran también sus reservas.', confirmLabel: 'Borrar' }))) return false
-    await deleteRoom(r.id)
+    try { await deleteRoom(r.id) } catch (e) { toast(/reservas/i.test(String((e as Error).message)) ? 'Esa sala tiene reservas activas o devoluciones pendientes. Resuélvelas antes de borrarla.' : 'No pudimos borrar la sala. Intenta de nuevo.'); return false }
     await refreshRooms()
     return true
   }

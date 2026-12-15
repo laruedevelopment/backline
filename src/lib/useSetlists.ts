@@ -12,8 +12,8 @@ export function useSetlists(bandId: string | undefined) {
   const invalidate = () => qc.invalidateQueries({ queryKey: key })
 
   const query = useQuery({ queryKey: key, queryFn: () => listSetlists(bandId!), enabled: cloud })
-  const save = useMutation({ mutationFn: (s: Setlist) => upsertSetlist(bandId!, s), onSuccess: invalidate })
-  const remove = useMutation({ mutationFn: (id: string) => deleteSetlist(id), onSuccess: invalidate })
+  const save = useMutation({ meta: { own: true }, mutationFn: (s: Setlist) => upsertSetlist(bandId!, s), onSuccess: invalidate })
+  const remove = useMutation({ meta: { own: true }, mutationFn: (id: string) => deleteSetlist(id), onSuccess: invalidate })
 
   if (!cloud) {
     return { setlists: local.setlists, loading: false, error: '', save: async (s: Setlist) => local.saveSetlist(s), remove: async (id: string) => local.removeSetlist(id) }

@@ -6,7 +6,7 @@ import LocationEditor from '../../components/LocationEditor'
 import { VenueForm } from '../../components/VenueForms'
 import VenueMedia from '../../components/VenueMedia'
 import { ask } from '../../lib/confirm'
-import { deleteVenue, kindLabel, listHours, listRooms, purgeVenueMedia, setAutoConfirm, setPublished, updateVenue } from '../../lib/venues'
+import { checkDeleteVenue, deleteVenue, kindLabel, listHours, listRooms, purgeVenueMedia, setAutoConfirm, setPublished, updateVenue } from '../../lib/venues'
 import { useVenue } from './BusinessContext'
 import PaymentSettings from './PaymentSettings'
 
@@ -43,10 +43,11 @@ export default function BusinessProfile() {
   async function destroy() {
     if (!(await ask({ title: `¿Borrar ${venue.name}?`, body: 'Se borran la sala de ensayos, sus salas, horarios, fotos y reservas. No se puede deshacer.', confirmLabel: 'Borrar la sala de ensayos', typeToConfirm: venue.name }))) return
     try {
+      await checkDeleteVenue(venue.id) // antes de borrar fotos: con reservas activas no se borra nada
       await purgeVenueMedia(venue.id).catch(() => {})
       await deleteVenue(venue.id)
       await refresh()
-    } catch { setErr('No pudimos borrar la sala de ensayos. Intenta de nuevo.') }
+    } catch (e) { setErr(/reservas/i.test(String((e as Error).message)) ? 'Tiene reservas activas o devoluciones pendientes. Cancélalas o resuélvelas antes de borrar la sala.' : 'No pudimos borrar la sala de ensayos. Intenta de nuevo.') }
   }
 
   return (

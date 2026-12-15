@@ -51,7 +51,7 @@ export default function BandPage({ view = 'members' }: { view?: 'members' | 'set
   const [ph, setPh] = useState<Placeholder | null>(null)
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['members', bandId] }), qc.invalidateQueries({ queryKey: ['bands'] })])
 
-  const save = useMutation({
+  const save = useMutation({ meta: { own: true },
     mutationFn: (d: Parameters<typeof updateBand>[1]) => updateBand(bandId!, d),
     onSuccess: refresh,
   })

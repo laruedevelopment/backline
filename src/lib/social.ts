@@ -59,6 +59,17 @@ export async function blockUser(other: string) {
   if (error) throw error
 }
 
+export type BlockedPerson = { id: string; name: string }
+export async function listBlocked(): Promise<BlockedPerson[]> {
+  const { data, error } = await db().rpc('my_blocks')
+  if (error) throw error
+  return (data as { blocked: string; display_name: string }[]).map((r) => ({ id: r.blocked, name: r.display_name }))
+}
+export async function unblockUser(other: string) {
+  const { error } = await db().rpc('unblock_user', { p: other })
+  if (error) throw error
+}
+
 type DmRow = { id: string; sender: string; body: string; created_at: string }
 
 /** Últimos mensajes con una persona, del más viejo al más nuevo. */

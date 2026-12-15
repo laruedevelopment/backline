@@ -1115,6 +1115,23 @@ await rejects('el líder de una banda con más gente no puede borrar su cuenta',
   await pg.query(`insert into public.band_members (band_id, profile_id, role) values ($1,$2,'member')`, [band, U.member])
   await as('leader', `select public.delete_account()`)
 }, /traspasa/)
+await ok('una sala con reservas activas o devoluciones pendientes no se borra, ni con la cuenta', async () => {
+  const [{ n }] = (await pg.query(`select count(*)::int as n from public.bookings where venue_id=$1 and ((status in ('requested','confirmed') and ends_at > now()) or pay_status='refund_due')`, [venue])).rows
+  if (n > 0) {
+    await rejects_inline(() => as('owner', `select public.check_delete_venue($1)`, [venue]), 'la sala con reservas se podía borrar')
+    await rejects_inline(() => as('owner', `select public.delete_account()`), 'la cuenta con una sala con reservas se podía borrar')
+  }
+  await pg.query(`update public.bookings set status='cancelled', pay_status='not_required' where venue_id=$1`, [venue])
+  await as('owner', `select public.check_delete_venue($1)`, [venue])
+})
+await ok('desbloquear quita el bloqueo y la lista solo muestra los míos', async () => {
+  await pg.query(`delete from public.user_blocks`)
+  await as('owner', `select public.block_user($1)`, [U.member])
+  eq((await as('owner', `select * from public.my_blocks()`)).length, 1, 'lista propia')
+  eq((await as('member', `select * from public.my_blocks()`)).length, 0, 've bloqueos ajenos')
+  await as('owner', `select public.unblock_user($1)`, [U.member])
+  eq((await as('owner', `select * from public.my_blocks()`)).length, 0, 'sigue bloqueado')
+})
 await ok('borrar la cuenta del dueño borra su sala (cascada)', async () => {
   await as('owner', `select public.delete_account()`)
   eq((await pg.query(`select id from public.venues where id=$1`, [venue])).rows.length, 0, 'sala sigue')

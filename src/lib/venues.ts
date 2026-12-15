@@ -96,6 +96,12 @@ export async function setAutoConfirm(id: string, on: boolean) {
   if (error) throw error
 }
 
+/** Comprueba (sin borrar nada) que la sala se puede borrar; si tiene reservas por venir o devoluciones pendientes, lanza el motivo. */
+export async function checkDeleteVenue(id: string) {
+  const { error } = await db().rpc('check_delete_venue', { p_venue: id })
+  if (error) throw error
+}
+
 export async function deleteVenue(id: string) {
   const { error } = await db().from('venues').delete().eq('id', id)
   if (error) throw error
@@ -349,6 +355,7 @@ export function bookingError(e: unknown): string {
   if (/ya pasó|muy lejos/i.test(m)) return 'Esa fecha no es válida.'
   if (/duración/i.test(m)) return 'La duración debe estar entre 30 minutos y 12 horas.'
   if (/propia sala/i.test(m)) return 'No puedes reservar en tu propia sala de ensayos desde aquí.'
+  if (/ya empezó|menos de 20 minutos/i.test(m)) return 'Esa reserva ya empezó o empieza en minutos: no alcanza para confirmarla con plazo de pago. Recházala o pide una nueva.'
   if (/no está pendiente|ya no se puede/i.test(m)) return 'Esa reserva ya cambió. Recarga para ver su estado.'
   if (/aceptar las condiciones/i.test(m)) return 'Marca que leíste y aceptas las condiciones de pago para poder reservar.'
   if (/mayores de edad/i.test(m)) return 'Las reservas con pago son solo para mayores de edad.'

@@ -13,6 +13,11 @@ describe('avisos sociales', () => {
   it('un mensaje directo abre la conversación de quien lo envió', () => {
     expect(directNotice('u9', 'Ana Ríos', 'hola').url).toBe('explorar/amigos/u9')
   })
+  it('el texto de alguien que no es amigo no se muestra en el aviso', () => {
+    const n = directNotice('u', 'Ana', 'texto privado', false)
+    expect(n.body).not.toContain('privado')
+    expect(directNotice('u', 'Ana', 'hola', true).body).toBe('hola')
+  })
   it('solicitud y aceptación apuntan a Amigos', () => {
     expect(friendRequestNotice('Ana').url).toBe('explorar/amigos')
     expect(friendAcceptedNotice('Ana').title).toBe('Solicitud aceptada')

@@ -32,7 +32,7 @@ export default function SongRow({ song, onEdit }: Props) {
     <div className="song">
       <div className="li" style={{ borderBottom: current ? 0 : undefined }}>
         <span className={`dot ${song.status}`} title={statusLabel[song.status]} aria-label={statusLabel[song.status]} role="img" />
-        <Main onEdit={onEdit} label={`Editar ${song.title}`}>
+        <Main onEdit={onEdit} label={`Abrir ${song.title}`}>
           <div className="li-title">{song.title}</div>
           <div className="li-sub">{song.artist || 'Sin artista'}</div>
           {(!standard || (song.meter && song.meter !== '4/4') || song.keyChanges.length > 0 || song.guest || song.status === 'paused') && (

@@ -7,8 +7,8 @@ export function useEvents(bandId: string | undefined, userId: string | undefined
   const invalidate = () => qc.invalidateQueries({ queryKey: key })
 
   const query = useQuery({ queryKey: key, queryFn: () => listEvents(bandId!), enabled: !!bandId })
-  const save = useMutation({ mutationFn: (e: Omit<BandEvent, 'rsvps'>) => upsertEvent(bandId!, e), onSuccess: invalidate })
-  const remove = useMutation({ mutationFn: (id: string) => deleteEvent(id), onSuccess: invalidate })
+  const save = useMutation({ meta: { own: true }, mutationFn: (e: Omit<BandEvent, 'rsvps'>) => upsertEvent(bandId!, e), onSuccess: invalidate })
+  const remove = useMutation({ meta: { own: true }, mutationFn: (id: string) => deleteEvent(id), onSuccess: invalidate })
   const rsvp = useMutation({ mutationFn: (v: { eventId: string; status: RsvpStatus }) => setRsvp(v.eventId, userId!, v.status), onSuccess: invalidate })
 
   return {

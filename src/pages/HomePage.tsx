@@ -14,6 +14,7 @@ import { useSetlists } from '../lib/useSetlists'
 import { dayParts, isUpcoming, useEvents } from '../lib/useEvents'
 import ListSkeleton from '../components/Skeleton'
 import { usePendingRequests } from '../lib/useLive'
+import { useOpeningReplies } from '../lib/useOpeningReplies'
 
 const roleLabel: Record<string, string> = { owner: 'Líder', admin: 'Admin', member: 'Integrante', guest: 'Invitado' }
 
@@ -42,6 +43,7 @@ export default function HomePage() {
   const { data: members = [] } = useQuery({ queryKey: ['members', band?.id], queryFn: () => listMembers(band!.id), enabled: !!band })
   const done = useProgress((s) => s.done)
   const { count: pendingRequests, venue: myVenue } = usePendingRequests()
+  const { unseen: newReplies } = useOpeningReplies(band?.id, band?.role === 'owner' || band?.role === 'admin')
 
   const title = band?.name ?? demoBand.name
   const next = bandEvents.find(isUpcoming)
@@ -89,6 +91,11 @@ export default function HomePage() {
 
       <div className="home-grid">
       <div className="home-col">
+      {newReplies > 0 && (
+        <Link to="/banda" className="notice" style={{ display: 'block', marginTop: 8 }}>
+          <b>{newReplies === 1 ? 'Alguien respondió a tu búsqueda de músico' : `${newReplies} personas respondieron a tus búsquedas de músico`}.</b> Ábrelas en Banda para invitarlas.
+        </Link>
+      )}
       {pendingRequests > 0 && (
         <Link to="/mi-negocio" className="notice" style={{ display: 'block', marginTop: 8 }}>
           <b>{pendingRequests === 1 ? 'Tienes 1 solicitud de reserva' : `Tienes ${pendingRequests} solicitudes de reserva`}</b> por responder en {myVenue?.name ?? 'tu sala de ensayos'}.

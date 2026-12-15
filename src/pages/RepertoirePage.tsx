@@ -8,6 +8,7 @@ import { norm } from '../lib/importSetlist'
 import type { Song, SongStatus } from '../lib/song'
 import MusicNav from '../components/MusicNav'
 import SongRow from '../components/SongRow'
+import GuestSongSheet from '../components/GuestSongSheet'
 import SongForm from '../components/SongForm'
 import ListSkeleton from '../components/Skeleton'
 
@@ -80,10 +81,11 @@ export default function RepertoirePage() {
       {!loading && songs.length > 0 && shown.length === 0 && <p className="empty">Ninguna canción coincide con esa búsqueda.</p>}
 
       <div className="list cols" style={{ marginTop: 14, borderTop: shown.length ? undefined : 0 }}>
-        {shown.map((s) => <SongRow key={s.id} song={s} onEdit={canEdit ? () => setEditing(s) : undefined} />)}
+        {shown.map((s) => <SongRow key={s.id} song={s} onEdit={() => setEditing(s)} />)}
       </div>
 
-      {editing && (
+      {editing && !canEdit && editing !== 'new' && <GuestSongSheet song={editing} onClose={() => setEditing(null)} />}
+      {editing && canEdit && (
         <SongForm
           song={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(null)}

@@ -10,8 +10,9 @@ const first = (name: string) => (name || 'Alguien').trim().split(/\s+/)[0]
 export const bandMessageNotice = (bandId: string, bandName: string, senderName: string, text: string): Notice => ({
   title: bandName, body: `${first(senderName)}: ${clip(text, 110)}`, url: 'banda/chat', tag: `chat-${bandId}`,
 })
-export const directNotice = (senderId: string, senderName: string, text: string): Notice => ({
-  title: senderName || 'Mensaje nuevo', body: clip(text, 120), url: `explorar/amigos/${senderId}`, tag: `dm-${senderId}`,
+/** `friend`: entre amigos se ve el texto; de alguien que aún no es amigo solo se avisa que quiere escribir (el texto de un desconocido no debe verse en la pantalla bloqueada). */
+export const directNotice = (senderId: string, senderName: string, text: string, friend = true): Notice => ({
+  title: senderName || 'Mensaje nuevo', body: friend ? clip(text, 120) : 'Quiere escribirte. Ábrelo para verlo y decidir si lo aceptas.', url: `explorar/amigos/${senderId}`, tag: `dm-${senderId}`,
 })
 export const friendRequestNotice = (senderName: string): Notice => ({
   title: 'Nueva solicitud de amistad', body: `${senderName || 'Alguien'} quiere ser tu amigo en Backline.`, url: 'explorar/amigos', tag: 'amigos',

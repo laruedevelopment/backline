@@ -15,6 +15,7 @@ import { signOutClean, useAuth } from '../store/useAuth'
 import { useBands } from '../store/useBandSession'
 import { useProgress } from '../store/useProgress'
 import { ask } from '../lib/confirm'
+import BlockedList from '../components/BlockedList'
 import InstallApp from '../components/InstallApp'
 import { PushSettings } from '../components/PushControls'
 import ListSkeleton from '../components/Skeleton'
@@ -154,8 +155,10 @@ function ProfileView({ initial, userId, email }: { initial: Profile; userId: str
       clearDeviceData()
       await signOutClean()
     } catch (err) {
-      setDanger(/traspasa/i.test(String((err as Error).message))
+      const t = String((err as Error).message)
+      setDanger(/traspasa/i.test(t)
         ? 'Eres líder de una banda con más integrantes. Traspasa el liderazgo desde Banda antes de borrar tu cuenta.'
+        : /reservas/i.test(t) ? 'Tu sala de ensayos tiene reservas activas o devoluciones pendientes. Resuélvelas en Mi negocio antes de borrar tu cuenta.'
         : 'No pudimos borrar la cuenta. Intenta de nuevo.')
     }
   }
@@ -243,6 +246,8 @@ function ProfileView({ initial, userId, email }: { initial: Profile; userId: str
       )}
       {pubMsg && <p className="form-error" role="alert">{pubMsg}</p>}
       {isPublic && <p className="li-sub" style={{ marginTop: 6 }}><Link to={`/explorar/musicos/${userId}`} style={{ color: 'var(--amber)', fontWeight: 600 }}>Ver cómo me ven los demás</Link></p>}
+
+      <BlockedList />
 
       <div className="section-title">Mi negocio</div>
       <Link className="li" to="/mi-negocio">

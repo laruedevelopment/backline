@@ -19,6 +19,7 @@ import { editLabel, insertLabel, itemsOf, setTags, stageMarks, withItems, type S
 import { LabelSheet, TagsSheet } from '../components/SetlistLabelSheets'
 import { norm } from '../lib/importSetlist'
 import Sheet from '../components/Sheet'
+import GuestSongSheet from '../components/GuestSongSheet'
 import SongForm from '../components/SongForm'
 import StageMode from '../components/StageMode'
 import ShareSetlistSheet from '../components/ShareSetlistSheet'
@@ -212,8 +213,8 @@ export default function SetlistDetailPage() {
                   className={`paper-row ${grip ? 'has-grip' : ''} ${editing ? 'editing' : ''} ${retune.length ? 'with-retune' : ''}`}>
                   {retune.length > 0 && <div className="retunes">{retune.map((c) => <div key={c.kind} className={`retune ${c.kind}`}>{c.text.toUpperCase()}</div>)}</div>}
                   <span className="n">{n}</span>
-                  {canEdit && !editing ? (
-                    <button type="button" className="paper-main" onClick={() => setEditingSong(s)} aria-label={`Editar detalles de ${s.title}`}>
+                  {!editing ? (
+                    <button type="button" className="paper-main" onClick={() => setEditingSong(s)} aria-label={canEdit ? `Editar detalles de ${s.title}` : `Ver ${s.title}`}>
                       <div className="t">{s.title}</div>
                       <div className="a">{s.artist}{s.tunings.length > 0 && !isStandard(s) ? ` · ${tuningSummary(s)}` : ''}</div>
                       {tags.length > 0 && <div className="paper-tags">{tags.map((t) => <span key={t}>{t}</span>)}</div>}
@@ -331,7 +332,8 @@ export default function SetlistDetailPage() {
           )}
         </Sheet>
       )}
-      {editingSong && (
+      {editingSong && !canEdit && <GuestSongSheet song={editingSong} onClose={() => setEditingSong(null)} />}
+      {editingSong && canEdit && (
         <SongForm song={editingSong} guestNames={(list.guests ?? []).map((g) => g.name)} onClose={() => setEditingSong(null)}
           onSave={async (s) => { await saveSong(s); setEditingSong(null) }}
           onDelete={async () => { await removeSong(editingSong.id); setEditingSong(null) }} />
