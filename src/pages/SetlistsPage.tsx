@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import PageHead from '../components/PageHead'
 import { ChevronRight, ExternalLink, Plus, Upload } from 'lucide-react'
-import { safeLink, tuningSignature } from '../lib/song'
+import { safeLink, setupChanges } from '../lib/song'
 import { useActiveBand } from '../store/useBandSession'
 import { useSongs } from '../lib/useSongs'
 import { useSetlists } from '../lib/useSetlists'
@@ -60,7 +60,7 @@ export default function SetlistsPage() {
         {setlists.map((l) => {
           const items = l.songIds.flatMap((id) => songs.find((s) => s.id === id) ?? [])
           const spotify = safeLink(l.spotifyUrl, 'spotify')
-          const changes = items.filter((s, k) => k > 0 && tuningSignature(s) !== tuningSignature(items[k - 1])).length
+          const changes = items.filter((s, k) => k > 0 && setupChanges(items[k - 1], s).length > 0).length
           return (
             <article key={l.id} className="setlist-card">
               <div className="setlist-card-head">
@@ -68,7 +68,7 @@ export default function SetlistsPage() {
                 <h2><Link to={`/setlists/${l.id}`} className="setlist-link">{l.name}</Link></h2>
                 <ChevronRight size={22} color="var(--muted)" aria-hidden />
               </div>
-              <div className="setlist-meta">{items.length} canciones · {items.reduce((t, s) => t + s.minutes, 0)} min{changes > 0 && <span className="tag change">{changes} {changes === 1 ? 'cambio' : 'cambios'} de afinación</span>}</div>
+              <div className="setlist-meta">{items.length} canciones · {items.reduce((t, s) => t + s.minutes, 0)} min{changes > 0 && <span className="tag change">{changes} {changes === 1 ? 'cambio' : 'cambios'} entre canciones</span>}</div>
               {items.length > 0 && (
                 <ol className="setlist-peek" aria-label="Primeras canciones">
                   {items.slice(0, 3).map((s) => <li key={s.id}>{s.title}</li>)}
