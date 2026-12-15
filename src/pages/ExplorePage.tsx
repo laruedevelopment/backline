@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import CommunityNav from '../components/CommunityNav'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
+import Sheet from '../components/Sheet'
 import BandMark from '../components/BandMark'
 import ListSkeleton from '../components/Skeleton'
 import { exploreBands, exploreMusicians, PAGE, type PublicBand, type PublicMusician } from '../lib/community'
@@ -23,6 +24,7 @@ export default function ExplorePage() {
   const [q, setQ] = useState('')
   const [city, setCity] = useState('')
   const [tag, setTag] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const dq = useDebounced(q), dcity = useDebounced(city)
   const options = musicians ? instrumentOptions : genreOptions
 
@@ -58,11 +60,19 @@ export default function ExplorePage() {
         </label>
         <CityInput live value={city} onChange={setCity} ariaLabel="Filtrar por ciudad" />
       </div>
-      <div className="filter-chips" role="group" aria-label={musicians ? 'Filtrar por instrumento' : 'Filtrar por género'}>
-        {options.map((o) => (
-          <button key={o} aria-pressed={tag === o} className={tag === o ? 'active' : ''} onClick={() => setTag(tag === o ? '' : o)}>{o}</button>
-        ))}
+      <div className="filter-row">
+        <button type="button" className="btn" onClick={() => setFiltersOpen(true)}><SlidersHorizontal size={16} aria-hidden /> {musicians ? 'Instrumento' : 'Género'}</button>
+        {tag && <button type="button" className="tag key removable" onClick={() => setTag('')} aria-label={`Quitar filtro ${tag}`}>{tag} <X size={14} aria-hidden /></button>}
       </div>
+      {filtersOpen && (
+        <Sheet title={musicians ? 'Filtrar por instrumento' : 'Filtrar por género'} onClose={() => setFiltersOpen(false)}>
+          <div className="filter-chips wrap" role="group" aria-label={musicians ? 'Instrumento' : 'Género'}>
+            {options.map((o) => (
+              <button key={o} aria-pressed={tag === o} className={tag === o ? 'active' : ''} onClick={() => { setTag(tag === o ? '' : o); setFiltersOpen(false) }}>{o}</button>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       {query.isLoading && <ListSkeleton rows={4} />}
       {query.error && <p className="form-error" role="alert" style={{ marginTop: 12 }}>No pudimos cargar la comunidad. Revisa tu conexión.</p>}

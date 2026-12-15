@@ -1284,3 +1284,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 
 /* Aviso dentro de la letra («>> Pedal en Single»): cambio de equipo en ese punto de la canción. */
 .chart-cue { align-self: center; margin: 0.35em 0; padding: 0.15em 0.7em; border: 1px solid var(--chg-pedal); border-radius: 999px; color: var(--chg-pedal); font-family: var(--body); font-size: max(0.6em, 15px); font-weight: 700; line-height: 1.3; }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.filter-row .btn { display: inline-flex; align-items: center; gap: 6px; }
+.tag.removable { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-inline: 12px; border: 0; cursor: pointer; }
