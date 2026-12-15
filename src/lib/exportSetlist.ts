@@ -27,6 +27,7 @@ pre { font-family: "Courier New", monospace; font-size: 12.5pt; line-height: 1.3
 function chartHtml(lyrics: string): string {
   return parseChart(lyrics).map((l) => {
     if (l.kind === 'blank') return ''
+    if (l.kind === 'cue') return `<span class="sec">→ ${esc(l.text)}</span>`
     if (l.kind === 'section') return `<span class="sec">${esc(l.text)}</span>`
     return l.kind === 'chords' ? `<span class="ch">${esc(l.text)}</span>` : esc(l.text)
   }).join('\n')

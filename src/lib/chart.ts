@@ -2,7 +2,7 @@
 //  - acordes en su propia línea, encima de la letra («Am      F»), o
 //  - acordes dentro de la letra entre corchetes («Hoy [Am]vuelvo a [F]casa»).
 // Aquí se separa en líneas (acordes, letra, sección) y se pueden subir o bajar semitonos.
-export type ChartLine = { kind: 'chords' | 'lyric' | 'section' | 'blank'; text: string }
+export type ChartLine = { kind: 'chords' | 'lyric' | 'section' | 'blank' | 'cue'; text: string }
 
 const CHORD = /^[A-G](?:#|b)?(?:maj|min|dim|aug|sus|add|m|M)?\d{0,2}(?:sus[24]?|add\d{1,2}|maj\d{1,2}|[#b]\d{1,2})*(?:\([^)\s]*\))?(?:\/[A-G](?:#|b)?)?$/
 const SECTION = /^\s*[[(]?\s*(intro|verso|estrofa|pre-?\s?coro|estribillo|coro|puente|solo|interludio|outro|final|instrumental|verse|chorus|bridge|pre-?chorus)\s*\d{0,2}\s*[\])]?\s*(?:[:\-–]\s*)?(?:\([^)\n]{0,20}\)|x\s?\d{1,2})?\s*:?\s*$/i
@@ -40,6 +40,9 @@ export function parseChart(text: string): ChartLine[] {
   for (const raw of text.replace(/\r/g, '').split('\n')) {
     const line = raw.replace(/\s+$/, '')
     if (!line.trim()) { if (out.length && out[out.length - 1].kind !== 'blank') out.push({ kind: 'blank', text: '' }); continue }
+    // «>> Pedal en Single» = aviso para el escenario (cambio de equipo, de guitarra, etc.), no es letra.
+    const cue = /^\s*(?:>>|»)\s*(\S.*)$/.exec(line)
+    if (cue) { out.push({ kind: 'cue', text: cue[1].trim().slice(0, 80) }); continue }
     const inline = splitInline(line)
     if (inline) {
       if (inline.chords) out.push({ kind: 'chords', text: inline.chords })

@@ -271,7 +271,7 @@ export default function SongForm({ song, guestNames = [], onSave, onDelete, onCl
       <label className="field">Letra y acordes (opcional)
         <textarea rows={8} className="chart-input" value={s.lyrics ?? loadedLyrics ?? ''} disabled={needsLyrics && s.lyrics === undefined && (lyricsLoading || lyricsError)} onChange={(e) => patch({ lyrics: e.target.value })} maxLength={12000} spellCheck={false}
           placeholder={'[Verso]\nAm        F\nHoy vuelvo a casa\n\nO así: Hoy [Am]vuelvo a [F]casa'} />
-        <InfoTip text="Pon los acordes encima de la letra o entre corchetes. Se ve en el modo escenario, y ahí puedes subir o bajar el tono. Solo la ve tu banda: usa letras que puedas compartir con ella." label="Cómo escribir la letra y los acordes" />
+        <InfoTip text="Pon los acordes encima de la letra o entre corchetes. Se ve en el modo escenario, y ahí puedes subir o bajar el tono. Para avisar un cambio de equipo en ese punto, escribe una línea que empiece con >> (por ejemplo: >> Pedal en Single). Solo la ve tu banda: usa letras que puedas compartir con ella." label="Cómo escribir la letra y los acordes" />
       </label>
 
         </div>

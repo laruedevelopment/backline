@@ -27,7 +27,7 @@ const readFit = () => { try { return localStorage.getItem(FIT_KEY) === '1' } cat
 const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* solo en memoria */ } }
 
 /** Letra y acordes en bloques centrados: cada línea de acordes va pegada a su letra (se alinean por columna). */
-type Block = { kind: 'pair'; lines: { text: string; chords: boolean }[] } | { kind: 'section'; text: string } | { kind: 'line'; text: string } | { kind: 'gap' }
+type Block = { kind: 'pair'; lines: { text: string; chords: boolean }[] } | { kind: 'section'; text: string } | { kind: 'line'; text: string } | { kind: 'cue'; text: string } | { kind: 'gap' }
 function toBlocks(chart: ChartLine[], shiftLine: (s: string) => string, mono: boolean, maxCols: number): Block[] {
   const raw: Block[] = []
   const push = (b: Block) => {
@@ -38,6 +38,7 @@ function toBlocks(chart: ChartLine[], shiftLine: (s: string) => string, mono: bo
     const l = chart[k]
     if (l.kind === 'blank') push({ kind: 'gap' })
     else if (l.kind === 'section') push({ kind: 'section', text: l.text })
+    else if (l.kind === 'cue') push({ kind: 'cue', text: l.text })
     else if (l.kind === 'chords') {
       const nextLine = chart[k + 1]
       if (nextLine?.kind === 'lyric') { push({ kind: 'pair', lines: [{ text: shiftLine(l.text), chords: true }, { text: nextLine.text, chords: false }] }); k++ } else push({ kind: 'pair', lines: [{ text: shiftLine(l.text), chords: true }] })
@@ -572,6 +573,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
             {!compact && miniBar}
             {blocks.map((b, n) => b.kind === 'gap' ? <div key={n} className="chart-gap" />
               : b.kind === 'section' ? <div key={n} className="chart-section">{b.text}</div>
+              : b.kind === 'cue' ? <div key={n} className="chart-cue">{b.text}</div>
               : b.kind === 'line' ? <div key={n} className="chart-lyric">{b.text}</div>
               : (
                 <div key={n} className="chart-pair">

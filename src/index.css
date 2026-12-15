@@ -642,7 +642,7 @@ div.paper-label { cursor: default; }
 .chart.cols2 { display: block; columns: 2; column-gap: 48px; column-fill: auto; text-align: center; }
 .stage-main.has-chart > .chart.cols2 { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .chart.cols2::-webkit-scrollbar { display: none; }
-.chart.cols2 .chart-pair, .chart.cols2 .chart-lyric, .chart.cols2 .chart-section { break-inside: avoid; }
+.chart.cols2 .chart-pair, .chart.cols2 .chart-lyric, .chart.cols2 .chart-section, .chart.cols2 .chart-cue { break-inside: avoid; }
 .chart.cols2 .chart-pair { margin-left: auto; margin-right: auto; }
 .mini-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .stage .btn.sm.on { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
@@ -671,7 +671,7 @@ div.paper-label { cursor: default; }
 .chart { padding-top: 0; scroll-padding-top: 48px; scroll-snap-type: y proximity; }
 .chart.auto, .chart.cols2 { scroll-snap-type: none; }
 .stage-mini + .chart { padding-top: 8px; scroll-padding-top: 8px; }
-.chart > .chart-pair, .chart > .chart-lyric, .chart > .chart-section, .chart > .chart-gap { scroll-snap-align: start; }
+.chart > .chart-pair, .chart > .chart-lyric, .chart > .chart-section, .chart > .chart-cue, .chart > .chart-gap { scroll-snap-align: start; }
 .stage-mini { flex-wrap: nowrap; }
 .stage-mini .mini-actions { flex-wrap: nowrap; margin-left: auto; gap: 4px; }
 .stage-mini .btn.sm { min-width: 38px; min-height: 36px; padding: 0 8px; }
@@ -1281,3 +1281,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .msg-meta .msg-del:first-of-type { margin-left: auto; }
 .msg-meta .msg-del { margin-left: 0; padding: 6px 4px; min-height: 32px; }
+
+/* Aviso dentro de la letra («>> Pedal en Single»): cambio de equipo en ese punto de la canción. */
+.chart-cue { align-self: center; margin: 0.35em 0; padding: 0.15em 0.7em; border: 1px solid var(--chg-pedal); border-radius: 999px; color: var(--chg-pedal); font-family: var(--body); font-size: max(0.6em, 15px); font-weight: 700; line-height: 1.3; }

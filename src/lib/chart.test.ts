@@ -64,3 +64,10 @@ describe('wrapAligned', () => {
     for (const t of ['Coro', 'Verso 1', 'Intro (x2)', 'Solo:', 'Pre-coro', 'Puente x2', '[Final]']) expect(parseChart(t)[0].kind).toBe('section')
   })
 })
+
+describe('avisos en la letra', () => {
+  it('una línea con >> es un aviso, no letra', () => {
+    expect(parseChart('Hola\n>> Pedal en Single\nAdiós').map((l) => l.kind)).toEqual(['lyric', 'cue', 'lyric'])
+    expect(parseChart('» Cambiar a guitarra acústica')[0]).toEqual({ kind: 'cue', text: 'Cambiar a guitarra acústica' })
+  })
+})
