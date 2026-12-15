@@ -30,10 +30,13 @@ type Props = {
   onReport?: (p: Post) => void
   /** `chat`: la lista llena el alto y se queda abajo; `inline`: lista corta dentro de un formulario. */
   variant: 'chat' | 'inline'
+  /** Si hay mensajes más viejos que no se han cargado, muestra «Ver anteriores». */
+  onLoadMore?: () => void
+  loadingMore?: boolean
 }
 
 /** Lista de mensajes con caja de escritura: la usan el chat de la banda y los comentarios de cada canción. */
-export default function Thread({ posts, members, userId, canDelete, onDelete, onSend, placeholder, max, emptyText, variant, quick, onReport }: Props) {
+export default function Thread({ posts, members, userId, canDelete, onDelete, onSend, placeholder, max, emptyText, variant, quick, onReport, onLoadMore, loadingMore }: Props) {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -63,6 +66,7 @@ export default function Thread({ posts, members, userId, canDelete, onDelete, on
   return (
     <div className={`thread ${variant}`}>
       <div className="thread-list" role="log" aria-live="polite" aria-label="Mensajes">
+        {onLoadMore && <button type="button" className="btn sm thread-more" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? 'Cargando…' : 'Ver mensajes anteriores'}</button>}
         {posts.length === 0 && <p className="li-sub thread-empty">{emptyText}</p>}
         {posts.map((p, idx) => {
           const m = byId.get(p.profileId)

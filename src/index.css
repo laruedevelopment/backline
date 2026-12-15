@@ -1275,3 +1275,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 /* Estados vacíos: un recuadro tranquilo en vez de texto suelto */
 .empty { padding: 22px 20px; border: 1px dashed var(--line-2); border-radius: var(--r-l); background: color-mix(in srgb, var(--sunk) 70%, transparent); margin-top: 12px; }
 .empty .btn.primary, .empty .link-btn { margin-top: 2px; }
+
+.thread-more { align-self: center; margin: 4px 0 10px; }
+/* Chat: nombre y hora a la izquierda, acciones (Denunciar / Borrar) juntas a la derecha, sin saltar de línea una por una */
+.msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.msg-meta .msg-del:first-of-type { margin-left: auto; }
+.msg-meta .msg-del { margin-left: 0; padding: 6px 4px; min-height: 32px; }

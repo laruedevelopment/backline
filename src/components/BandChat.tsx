@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteMessage, listMembers, listMessages, markChatRead, sendMessage } from '../lib/api'
+import { CHAT_PAGE, deleteMessage, listMembers, listMessages, listMessagesBefore, markChatRead, sendMessage, type Post } from '../lib/api'
 import { ask } from '../lib/confirm'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../store/useAuth'
@@ -17,11 +17,26 @@ export default function BandChat() {
   const qc = useQueryClient()
   const bandId = band?.id
   const { data: posts, isLoading } = useQuery({ queryKey: ['band-messages', bandId], queryFn: () => listMessages(bandId!), enabled: !!supabase && !!bandId })
+  // «Ver anteriores»: los mensajes más viejos que los recientes (que se mantienen al día solos).
+  const [olderBy, setOlderBy] = useState<{ band?: string; older: Post[]; noMore: boolean }>({ older: [], noMore: false })
+  const { older, noMore } = olderBy.band === bandId ? olderBy : { older: [] as Post[], noMore: false }
+  const [loadingMore, setLoadingMore] = useState(false)
+  const recent = posts ?? []
+  const all = older.length ? [...older, ...recent.filter((p) => !older.some((o) => o.id === p.id))] : recent
+  async function loadMore() {
+    if (!bandId || loadingMore || !all.length) return
+    setLoadingMore(true)
+    try {
+      const more = await listMessagesBefore(bandId, all[0].createdAt)
+      setOlderBy({ band: bandId, older: [...more, ...older], noMore: more.length < CHAT_PAGE })
+    } catch { /* se puede intentar de nuevo */ } finally { setLoadingMore(false) }
+  }
+  const canLoadMore = !noMore && recent.length >= CHAT_PAGE
   const { data: members = [] } = useQuery({ queryKey: ['members', bandId], queryFn: () => listMembers(bandId!), enabled: !!supabase && !!bandId })
   const [report, setReport] = useState<ReportTarget | null>(null)
   const { events, rsvp } = useEvents(bandId, userId)
   const next = events.find(isUpcoming)
-  const remove = useMutation({ mutationFn: (id: string) => deleteMessage(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['band-messages', bandId] }) })
+  const remove = useMutation({ mutationFn: (id: string) => deleteMessage(id), onSuccess: (_, id) => { setOlderBy((o) => ({ ...o, older: o.older.filter((p) => p.id !== id) })); return qc.invalidateQueries({ queryKey: ['band-messages', bandId] }) } })
 
   // Lo que hay en pantalla se da por leído (al abrir y cada vez que llega algo con la conversación abierta).
   const lastId = posts?.[posts.length - 1]?.id
@@ -45,7 +60,7 @@ export default function BandChat() {
     <>
     <Thread
       onReport={(p) => setReport({ kind: 'message', id: p.id, label: 'este mensaje', excerpt: p.body })}
-      variant="chat" quick={quick} posts={posts} members={members} userId={userId} max={2000}
+      variant="chat" quick={quick} posts={all} onLoadMore={canLoadMore ? () => void loadMore() : undefined} loadingMore={loadingMore} members={members} userId={userId} max={2000}
       placeholder="Escribe un mensaje…" emptyText="Aquí empieza el chat de la banda. Escribe el primer mensaje."
       canDelete={(p) => p.profileId === userId || canModerate}
       onDelete={async (p) => { if (await ask({ title: '¿Borrar el mensaje?', body: 'Se borra para toda la banda.', confirmLabel: 'Borrar' })) remove.mutate(p.id) }}

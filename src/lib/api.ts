@@ -429,6 +429,13 @@ export async function listMessages(bandId: string): Promise<Post[]> {
   if (error) throw error
   return (data as PostRow[]).map(fromPost).reverse()
 }
+/** Mensajes anteriores a uno dado (para «Ver anteriores»), del más viejo al más nuevo. */
+export async function listMessagesBefore(bandId: string, beforeIso: string): Promise<Post[]> {
+  const { data, error } = await db().from('band_messages').select('id, profile_id, body, created_at').eq('band_id', bandId).lt('created_at', beforeIso).order('created_at', { ascending: false }).limit(PAGE)
+  if (error) throw error
+  return (data as PostRow[]).map(fromPost).reverse()
+}
+export const CHAT_PAGE = PAGE
 export async function sendMessage(bandId: string, userId: string, body: string) {
   const { data, error } = await db().from('band_messages').insert({ band_id: bandId, profile_id: userId, body: body.trim().slice(0, 2000) }).select('id').single()
   if (error) throw error
