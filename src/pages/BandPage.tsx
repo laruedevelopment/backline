@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import InfoTip, { HelpRow } from '../components/InfoTip'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  createInvite, deleteBand, purgeBandMedia, setBandPublic, removeMember, setMemberInstrument, setMyInstrument, setMemberRole, transferOwnership, updateBand,
+  createInvite, listInvites, revokeInvite, deleteBand, purgeBandMedia, setBandPublic, removeMember, setMemberInstrument, setMyInstrument, setMemberRole, transferOwnership, updateBand,
   type Member, type Placeholder,
 } from '../lib/api'
 import { instrumentOptions } from '../lib/identity'
@@ -38,11 +38,14 @@ export default function BandPage({ view = 'members' }: { view?: 'members' | 'set
   const [editing, setEditing] = useState(false)
   const [member, setMember] = useState<Member | null>(null)
   const [code, setCode] = useState('')
+  const [copied, setCopied] = useState(false)
   const [inviteKind, setInviteKind] = useState<'member' | number>('member') // number = días de acceso como invitado
   const [msg, setMsg] = useState('')
   const [publicBusy, setPublicBusy] = useState(false)
 
   const bandId = band?.id
+  const { data: invites = [] } = useQuery({ queryKey: ['invites', bandId], queryFn: () => listInvites(bandId!), enabled: !!bandId && !!supabase && settings && (band?.role === 'owner' || band?.role === 'admin') })
+  const revoke = useMutation({ mutationFn: (c: string) => revokeInvite(c), onSuccess: () => qc.invalidateQueries({ queryKey: ['invites', bandId] }), onError: () => setMsg('No se pudo anular el código. Intenta de nuevo.') })
   const { members, placeholders, people, isLoading } = useRoster(bandId)
   const [addingPh, setAddingPh] = useState(false)
   const [ph, setPh] = useState<Placeholder | null>(null)
@@ -69,7 +72,7 @@ export default function BandPage({ view = 'members' }: { view?: 'members' | 'set
 
   async function invite() {
     setMsg('')
-    try { setCode(await createInvite(band!.id, userId!, inviteKind === 'member' ? undefined : inviteKind)) } catch { setMsg('No pudimos crear el código. Intenta de nuevo.') }
+    try { setCode(await createInvite(band!.id, userId!, inviteKind === 'member' ? undefined : inviteKind)); void qc.invalidateQueries({ queryKey: ['invites', band!.id] }) } catch { setMsg('No pudimos crear el código. Intenta de nuevo.') }
   }
   const shareText = `Te invito a ${band.name} en Backline. Entra con este link, crea tu cuenta y quedas dentro de la banda: ${inviteLink(APP_URL, code)}
 (Si te pide un código: ${code})`
@@ -192,10 +195,26 @@ export default function BandPage({ view = 'members' }: { view?: 'members' | 'set
             <div className="card stack" style={{ marginTop: 12 }}>
               <div className="invite-code">{code}</div>
               <div className="row">
-                <button className="btn grow" onClick={() => void navigator.clipboard.writeText(shareText)}>Copiar mensaje</button>
+                <button className="btn grow" onClick={() => { navigator.clipboard.writeText(shareText).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => setMsg('No se pudo copiar. Mantén presionado el código para copiarlo.')) }}>{copied ? 'Copiado ✓' : 'Copiar mensaje'}</button>
                 <a className="btn primary grow" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
               </div>
             </div>
+          )}
+          {invites.length > 0 && (
+            <>
+              <div className="li-sub" style={{ marginTop: 14 }}>Códigos activos · quien tenga el link puede entrar hasta que venza o lo anules</div>
+              <div className="list">
+                {invites.map((i) => (
+                  <div key={i.code} className="li">
+                    <div className="li-main">
+                      <div className="li-title mono">{i.code}</div>
+                      <div className="li-sub">{i.guestDays ? `Invitado ${i.guestDays} días` : 'Integrante'} · vence {new Date(i.expiresAt).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' })}</div>
+                    </div>
+                    <button className="btn sm danger" disabled={revoke.isPending} onClick={async () => { if (await ask({ title: '¿Anular este código?', body: 'Nadie más podrá entrar con él. Quien ya entró sigue en la banda.', confirmLabel: 'Anular' })) revoke.mutate(i.code) }}>Anular</button>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </>
       )}

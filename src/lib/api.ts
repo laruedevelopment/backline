@@ -79,6 +79,18 @@ export async function createInvite(bandId: string, userId: string, guestDays?: n
   return data.code as string
 }
 
+export type ActiveInvite = { code: string; guestDays: number | null; expiresAt: string }
+/** Códigos de invitación que todavía sirven (para que el líder pueda anularlos). */
+export async function listInvites(bandId: string): Promise<ActiveInvite[]> {
+  const { data, error } = await db().from('band_invites').select('code, guest_days, expires_at').eq('band_id', bandId).gt('expires_at', new Date().toISOString()).order('expires_at', { ascending: false }).limit(20)
+  if (error) throw error
+  return (data as { code: string; guest_days: number | null; expires_at: string }[]).map((r) => ({ code: r.code, guestDays: r.guest_days, expiresAt: r.expires_at }))
+}
+export async function revokeInvite(code: string) {
+  const { error } = await db().from('band_invites').delete().eq('code', code)
+  if (error) throw error
+}
+
 export async function listSongs(bandId: string): Promise<Song[]> {
   const { data, error } = await db().from('songs').select(SONG_COLS).eq('band_id', bandId).order('created_at')
   if (error) throw error

@@ -6,7 +6,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { persistOptions, queryClient } from './lib/queryClient'
 import { joinBand, myBands } from './lib/api'
 import { supabase } from './lib/supabase'
-import { useAuth } from './store/useAuth'
+import { signOutClean, useAuth } from './store/useAuth'
 import { BandContext, BandsContext, useActiveBand } from './store/useBandSession'
 import TopBar from './components/TopBar'
 import OfflineBanner from './components/OfflineBanner'
@@ -140,7 +140,7 @@ function WithBand() {
         <div className="brand-big">back<span>line</span></div>
         <p className="page-sub">No pudimos cargar tu banda. Revisa tu conexión.</p>
         <button className="btn primary" onClick={() => void refetch()}>Reintentar</button>
-        <button className="link-btn" onClick={() => void supabase?.auth.signOut()}>Cerrar sesión</button>
+        <button className="link-btn" onClick={() => void signOutClean()}>Cerrar sesión</button>
       </div>
     )
   }

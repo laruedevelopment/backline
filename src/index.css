@@ -757,17 +757,19 @@ div.paper-label { cursor: default; }
 /* ───────── Capa moderna: tarjetas, bordes redondeados y jerarquía tipo red social ───────── */
 :root {
   --raise: #1a1713;
-  --r-m: 14px;
-  --r-l: 22px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  --r-m: 10px;
+  --r-l: 16px;
+  /* Solo lo que flota (botón +, hojas) lleva sombra; las filas y tarjetas se separan con borde y un fondo un poco más claro. */
+  --shadow: none;
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
 }
 /* Títulos de sección: frase en negrita, sin línea ni mayúsculas en monoespaciada */
 .section-title { font-family: var(--body); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); margin: 26px 0 10px; }
 .section-title::after { display: none; }
 /* Listas como tarjetas */
-.list { border-top: 0; display: grid; gap: 10px; }
+.list { border-top: 0; display: grid; gap: 8px; }
 .list.cols { display: grid; }
-.li { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-l); padding: 12px 16px; box-shadow: var(--shadow); transition: background .15s, border-color .15s, transform .15s; }
+.li { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-l); padding: 12px 16px; transition: background .15s, border-color .15s; }
 a.li:hover, button.li:hover { border-color: var(--line-2); background: color-mix(in srgb, var(--raise) 88%, #fff 4%); }
 .song { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); overflow: hidden; }
 .song .li { background: none; border: 0; border-radius: 0; box-shadow: none; }
@@ -777,26 +779,28 @@ a.li:hover, button.li:hover { border-color: var(--line-2); background: color-mix
 .stat span { font-size: 0.75rem; }
 .notice { padding: 14px 16px; border-left-width: 4px; }
 /* Botones tipo píldora */
-.btn { border-radius: 999px; padding: 0 20px; }
+.btn { border-radius: var(--r-m); padding: 0 20px; }
 .btn.sm { padding: 0 16px; }
 .btn.icon { border-radius: 50%; padding: 0; width: 44px; }
-.btn.primary { box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--amber) 70%, transparent); }
+.btn.primary { box-shadow: none; }
+.btn.danger { border-color: color-mix(in srgb, var(--ember) 45%, var(--line-2)); }
 .tag { border-radius: 999px; padding: 3px 10px; }
 .seg { border-radius: 999px; padding: 4px; }
 .seg a, .seg button { border-radius: 999px; }
-.seg .active, .seg [aria-selected=true], .seg [aria-pressed=true] { background: var(--text); color: var(--bg); box-shadow: none; }
+.seg .active, .seg [aria-selected=true], .seg [aria-pressed=true] { background: var(--raise); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .filter-chips button { border-radius: 999px; }
 input, select, textarea { border-radius: var(--r-m); }
 /* Avatares con aro */
-.avatar, .mono-mark { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--amber) 45%, var(--line)); }
-.avatars .avatar { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--amber); }
+.avatar, .mono-mark { box-shadow: 0 0 0 1px var(--line-2); }
+.avatar { font-family: var(--body); font-weight: 700; font-size: 0.8rem; overflow: hidden; }
+.avatars .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line-2); }
 /* Inicio: tarjeta de la banda y accesos rápidos */
 .hero { display: flex; align-items: center; gap: 16px; padding: 20px 0 14px; }
 .hero-text { display: grid; gap: 2px; min-width: 0; }
 .hero-title { font-size: clamp(1.7rem, 7vw, 2.6rem); text-transform: uppercase; line-height: 1.02; overflow-wrap: anywhere; }
 .shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
-.shortcuts a { display: grid; justify-items: center; gap: 8px; padding: 14px 4px 12px; border-radius: var(--r-l); background: var(--raise); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 0.82rem; font-weight: 600; text-align: center; min-height: 88px; transition: transform .15s, border-color .15s; }
-.shortcuts a:hover { border-color: var(--amber); transform: translateY(-2px); }
+.shortcuts a { display: grid; justify-items: center; gap: 8px; padding: 14px 4px 12px; border-radius: var(--r-l); background: var(--raise); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 0.82rem; font-weight: 600; text-align: center; min-height: 88px; transition: border-color .15s; }
+.shortcuts a:hover { border-color: var(--amber); }
 .shortcuts a span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--amber) 16%, var(--sunk)); color: var(--amber); }
 /* Navegación: la pestaña activa se marca con una píldora */
 .nav a.active::before { display: none; }
@@ -1253,3 +1257,15 @@ input, select, textarea { border-radius: var(--r-m); }
 .chart.mono { align-items: flex-start; text-align: left; }
 .chart.mono > .stage-info.in-scroll, .chart.mono > .stage-mini { align-self: stretch; }
 .chart.mono.cols2 .chart-pair { margin-left: 0; margin-right: 0; }
+
+/* Revisión de diseño: toques cómodos y texto mínimo legible */
+.infotip-btn { width: 28px; height: 28px; }
+.infotip-btn::after { inset: -8px; }
+.msg-del { min-height: 36px; padding: 8px 10px; }
+.paper .grip { width: 44px; }
+.badge { font-size: 0.72rem; }
+.tag, .flag { font-size: max(0.75rem, 11.5px); }
+.nav a { font-size: 0.75rem; }
+.fab { box-shadow: var(--shadow-float); }
+.sheet { box-shadow: var(--shadow-float); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent); }

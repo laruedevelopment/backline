@@ -11,7 +11,7 @@ import { processImage } from '../lib/image'
 import Avatar from '../components/Avatar'
 import { lessons } from '../lib/learn'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../store/useAuth'
+import { signOutClean, useAuth } from '../store/useAuth'
 import { useBands } from '../store/useBandSession'
 import { useProgress } from '../store/useProgress'
 import { ask } from '../lib/confirm'
@@ -152,7 +152,7 @@ function ProfileView({ initial, userId, email }: { initial: Profile; userId: str
       await purgeFolder('payment-proofs', userId!).catch(() => {})
       await deleteAccount()
       clearDeviceData()
-      await supabase!.auth.signOut()
+      await signOutClean()
     } catch (err) {
       setDanger(/traspasa/i.test(String((err as Error).message))
         ? 'Eres líder de una banda con más integrantes. Traspasa el liderazgo desde Banda antes de borrar tu cuenta.'
@@ -272,7 +272,7 @@ function ProfileView({ initial, userId, email }: { initial: Profile; userId: str
 
       <div className="section-title">Cuenta</div>
       <div className="stack">
-        <button className="btn" onClick={() => void supabase!.auth.signOut()}>Cerrar sesión</button>
+        <button className="btn" onClick={() => void signOutClean()}>Cerrar sesión</button>
         <button className="btn" disabled={exporting} onClick={() => void downloadData()}>{exporting ? 'Preparando…' : 'Descargar mis datos'}</button>
         <button className="btn danger" onClick={() => void removeAccount()}>Borrar mi cuenta</button>
         {danger && <p className="form-error" role="alert">{danger}</p>}

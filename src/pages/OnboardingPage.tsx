@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createBand, joinBand } from '../lib/api'
 import { useBands } from '../store/useBandSession'
 import CityInput from '../components/CityInput'
-import { supabase } from '../lib/supabase'
+import { signOutClean } from '../store/useAuth'
 import { extractInvite } from '../lib/pendingInvite'
 
 type Props = { onCancel?: () => void }
@@ -69,7 +69,7 @@ export default function OnboardingPage({ onCancel }: Props) {
         {msg && <p className="form-error" role="alert">{msg}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Un momento…' : mode === 'new' ? 'Crear banda' : 'Unirme'}</button>
         {onCancel && <button type="button" className="link-btn" onClick={onCancel}>Cancelar</button>}
-        {!onCancel && <button type="button" className="link-btn" onClick={() => void supabase?.auth.signOut()}>Cerrar sesión</button>}
+        {!onCancel && <button type="button" className="link-btn" onClick={() => void signOutClean()}>Cerrar sesión</button>}
       </form>
     </main>
   )

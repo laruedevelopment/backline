@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TERMS_VERSION } from '../content/legal'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../store/useAuth'
+import { signOutClean, useAuth } from '../store/useAuth'
 
 /** Cuando cambian los términos o la política, se pide aceptar la versión nueva antes de seguir (quien no la acepta puede cerrar sesión). */
 export default function TermsGate() {
@@ -27,7 +27,7 @@ export default function TermsGate() {
         <p><a href={`${base}terminos`} target="_blank" rel="noopener noreferrer">Leer los términos</a> · <a href={`${base}privacidad`} target="_blank" rel="noopener noreferrer">Leer la política de datos</a> (versión {TERMS_VERSION})</p>
         {accept.isError && <p className="form-error" role="alert">No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.</p>}
         <button className="btn primary block" disabled={accept.isPending} onClick={() => accept.mutate()}>{accept.isPending ? 'Guardando…' : 'Acepto'}</button>
-        <button className="btn block" onClick={() => void supabase?.auth.signOut()}>No acepto: cerrar sesión</button>
+        <button className="btn block" onClick={() => void signOutClean()}>No acepto: cerrar sesión</button>
       </div>
     </div>
   )
