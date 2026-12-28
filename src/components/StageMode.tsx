@@ -10,6 +10,7 @@ import { instrumentOptions } from '../lib/identity'
 import { instrumentKind, noteFor, otherNotes, tuningsFor } from '../lib/instrument'
 import { gearPlan, usualPosition, withGearChanges, withMyInstrument } from '../lib/myGear'
 import { useMyGear } from '../lib/useMyGear'
+import { pageKey } from '../lib/pageKey'
 import type { StageSong } from '../lib/setlistItems'
 import { keyChangeLabel, setupChanges, setupOf, usefulNote, type Song } from '../lib/song'
 
@@ -21,6 +22,7 @@ const readSize = () => { try { const n = Number(localStorage.getItem(SIZE_KEY));
 const readInstrument = () => { try { return localStorage.getItem(INSTR_KEY) } catch { return null } }
 const COLS_KEY = 'backline-stage-cols'
 const FIT_KEY = 'backline-stage-fit'
+const HOLD_MS = 600 // Enter sostenido en el pedal = canción anterior
 const COLUMN_GAP = 48 // px; igual que en el CSS de .chart.cols2
 const readCols = (): 1 | 2 => { try { return localStorage.getItem(COLS_KEY) === '2' ? 2 : 1 } catch { return 1 } }
 const readFit = () => { try { return localStorage.getItem(FIT_KEY) === '1' } catch { return false } }
@@ -359,19 +361,55 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   }
   const moveRef = useRef(move)
   const resizeRef = useRef(resize)
-  useEffect(() => { moveRef.current = move; resizeRef.current = resize })
+  // Pedal en «Keyboard B»: Re Pág / Av Pág mueven la letra, Espacio la desplaza sola (o la pausa) y Enter pasa de canción; Enter sostenido vuelve a la anterior.
+  const playRef = useRef(() => {})
+  const skipRef = useRef<(dir: 1 | -1) => void>(() => {})
   useEffect(() => {
+    moveRef.current = move; resizeRef.current = resize
+    playRef.current = () => { if (chart.length > 0) togglePlay() }
+    skipRef.current = (dir) => { if (songs[i + dir]) { armedAt.current = 0; setEndHint(''); go(i + dir) } }
+  })
+  useEffect(() => {
+    let enterAt = 0
+    const onButton = (e: KeyboardEvent) => e.target instanceof HTMLElement && !!e.target.closest('button, a')
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !enterAt) return
+      const held = performance.now() - enterAt >= HOLD_MS
+      enterAt = 0
+      skipRef.current(held ? -1 : 1)
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); moveRef.current(1, true) }
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); moveRef.current(-1, true) }
+      if ((e.key === ' ' || e.key === 'Enter') && onButton(e)) return // con teclado, activa el botón enfocado
+      if (e.key === ' ') { e.preventDefault(); if (!e.repeat) playRef.current(); return }
+      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) enterAt = performance.now(); return }
+      const dir = pageKey(e)
+      if (dir) { e.preventDefault(); moveRef.current(dir, true) }
       else if (e.key === '+' || e.key === '=') resizeRef.current(2)
       else if (e.key === '-') resizeRef.current(-2)
       else if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp) }
   }, [onClose])
+
+  // En iPhone, un pedal en modo teclado (Re Pág / Av Pág) puede desplazar la página de atrás en vez de la letra: se bloquea esa página
+  // y el foco se queda en la letra, también al cambiar de canción o después de tocar un botón.
+  const stageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const html = document.documentElement, body = document.body
+    const before = [html.style.overflow, body.style.overflow]
+    html.style.overflow = 'hidden'; body.style.overflow = 'hidden'
+    return () => { html.style.overflow = before[0]; body.style.overflow = before[1] }
+  }, [])
+  useEffect(() => {
+    const focusChart = () => (chartRef.current ?? stageRef.current)?.focus({ preventScroll: true })
+    focusChart()
+    const onClick = (e: MouseEvent) => { if (e.detail > 0) focusChart() } // solo toques: con teclado el foco sigue en el botón
+    window.addEventListener('click', onClick)
+    return () => window.removeEventListener('click', onClick)
+  }, [cur.id, compact, chart.length])
 
   const layoutControls = chart.length > 0 && (
     <>
@@ -471,7 +509,7 @@ export default function StageMode({ songs, instrument, onClose }: { songs: Stage
   const nextChanges = next ? withGearChanges(setupChanges(forMe(cur), forMe(next)), plan[i + 1], setupOf(forMe(next)).tuning) : []
 
   return (
-    <div className={`stage ${forced ? 'rotated' : ''}`} role="dialog" aria-modal="true" aria-label="Modo escenario"
+    <div ref={stageRef} tabIndex={-1} className={`stage ${forced ? 'rotated' : ''}`} role="dialog" aria-modal="true" aria-label="Modo escenario"
       onTouchStart={(e) => setTouch({ x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onSwipeEnd}>
       <div className="stage-top">
         <span>{i + 1} / {songs.length}{awake !== 'off' && <Sun size={13} aria-label="Pantalla encendida" style={{ marginLeft: 8, verticalAlign: -1, color: 'var(--amber)' }} />}</span>
